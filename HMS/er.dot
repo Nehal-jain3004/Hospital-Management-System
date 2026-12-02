@@ -1,0 +1,19 @@
+digraph ER {
+  rankdir=LR; nodesep=0.5; ranksep=1.0; bgcolor="white";
+  node [shape=plain, fontname="Helvetica", fontsize=11];
+  edge [fontname="Helvetica", fontsize=11, color="#0b5d7a", penwidth=1.6, arrowhead=none];
+  department [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#0b5d7a"><FONT COLOR="white"><B>DEPARTMENT</B></FONT></TD></TR><TR><TD ALIGN="LEFT"><B>PK</B> dept_id</TD></TR><TR><TD ALIGN="LEFT">dept_name (UQ)</TD></TR><TR><TD ALIGN="LEFT">floor_no</TD></TR></TABLE>>];
+  doctor [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#0b5d7a"><FONT COLOR="white"><B>DOCTOR</B></FONT></TD></TR><TR><TD ALIGN="LEFT"><B>PK</B> doctor_id</TD></TR><TR><TD ALIGN="LEFT"><B>FK</B> dept_id</TD></TR><TR><TD ALIGN="LEFT">name, specialization</TD></TR><TR><TD ALIGN="LEFT">phone, email (UQ)</TD></TR><TR><TD ALIGN="LEFT">is_active</TD></TR></TABLE>>];
+  patient [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#0b5d7a"><FONT COLOR="white"><B>PATIENT</B></FONT></TD></TR><TR><TD ALIGN="LEFT"><B>PK</B> patient_id</TD></TR><TR><TD ALIGN="LEFT">name, gender, dob</TD></TR><TR><TD ALIGN="LEFT">phone, email (UQ)</TD></TR><TR><TD ALIGN="LEFT">address</TD></TR></TABLE>>];
+  room [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#0b5d7a"><FONT COLOR="white"><B>ROOM</B></FONT></TD></TR><TR><TD ALIGN="LEFT"><B>PK</B> room_id</TD></TR><TR><TD ALIGN="LEFT">room_no (UQ)</TD></TR><TR><TD ALIGN="LEFT">room_type, daily_charge</TD></TR></TABLE>>];
+  appointment [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#2e7d32"><FONT COLOR="white"><B>APPOINTMENT</B></FONT></TD></TR><TR><TD ALIGN="LEFT"><B>PK</B> appointment_id</TD></TR><TR><TD ALIGN="LEFT"><B>FK</B> patient_id, doctor_id</TD></TR><TR><TD ALIGN="LEFT">appt_date, appt_time</TD></TR><TR><TD ALIGN="LEFT">status, reason</TD></TR></TABLE>>];
+  admission [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#2e7d32"><FONT COLOR="white"><B>ADMISSION</B></FONT></TD></TR><TR><TD ALIGN="LEFT"><B>PK</B> admission_id</TD></TR><TR><TD ALIGN="LEFT"><B>FK</B> patient_id, room_id, doctor_id</TD></TR><TR><TD ALIGN="LEFT">admit_date, discharge_date</TD></TR><TR><TD ALIGN="LEFT">diagnosis</TD></TR></TABLE>>];
+  bill [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#2e7d32"><FONT COLOR="white"><B>BILL</B></FONT></TD></TR><TR><TD ALIGN="LEFT"><B>PK</B> bill_id</TD></TR><TR><TD ALIGN="LEFT"><B>FK</B> admission_id (UQ)</TD></TR><TR><TD ALIGN="LEFT">room_charges, doctor_fee</TD></TR><TR><TD ALIGN="LEFT">medicine_charges, total_amount</TD></TR><TR><TD ALIGN="LEFT">paid, bill_date</TD></TR></TABLE>>];
+  department -> doctor [taillabel="1", headlabel="N", label=" has "];
+  doctor -> appointment [taillabel="1", headlabel="N", label=" attends "];
+  patient -> appointment [taillabel="1", headlabel="N", label=" books "];
+  patient -> admission [taillabel="1", headlabel="N", label=" admitted as "];
+  doctor -> admission [taillabel="1", headlabel="N", label=" treats "];
+  room -> admission [taillabel="1", headlabel="N", label=" houses "];
+  admission -> bill [taillabel="1", headlabel="1", label=" billed by "];
+}
