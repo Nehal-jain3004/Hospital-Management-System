@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import badge %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Doctor Profile &amp; Working Hours</h1>
+    <p>Configure your daily consultation shift. Patients can book {{ mins }}-minute slots within these hours.</p>
+  </div>
+</div>
+
+<div class="grid-21">
+  <!-- Professional Doctor Profile -->
+  <div class="card">
+    <div class="card-body" style="padding:24px;">
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
+        <div class="avatar avatar-lg">{{ user.initials }}</div>
+        <div>
+          <h3 style="margin:0 0 3px;color:var(--navy);font-size:17px;">{{ doc.name }}</h3>
+          <div style="font-size:13px;color:var(--blue);font-weight:600;">{{ doc.specialization }}</div>
+          <div style="margin-top:4px;">{{ badge('Active' if doc.is_active else 'Inactive') }}</div>
+        </div>
+      </div>
+
+      <div class="entity-info" style="background:var(--bg);padding:14px;border-radius:10px;border:1px solid var(--border);">
+        <div class="entity-info-row"><i data-lucide="building-2"></i><span>Department: <strong>{{ doc.dept_name }} (Floor {{ doc.floor_no }})</strong></span></div>
+        <div class="entity-info-row"><i data-lucide="phone"></i><span>Phone: <strong>{{ doc.phone or '-' }}</strong></span></div>
+        <div class="entity-info-row"><i data-lucide="mail"></i><span>Email: <strong>{{ doc.email }}</strong></span></div>
+        <div class="entity-info-row"><i data-lucide="clock"></i><span>Daily Capacity: <strong>{{ n }} slots ({{ mins }} min each)</strong></span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Working Hours Form -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i data-lucide="sliders-horizontal"></i>Configure Shift Timing</h3>
+    </div>
+    <div class="card-body">
+      <div class="alert alert-info">
+        <i data-lucide="info"></i>
+        <div>Shift start and end times must align to 10-minute intervals (enforced by database rule). Currently generating <strong>{{ n }}</strong> slots per day.</div>
+      </div>
+
+      <form method="post" class="form-grid">
+        {{ csrf() }}
+        <div class="form-group">
+          <label class="form-label" for="shiftStart">Shift Start Time <span class="req">*</span></label>
+          <input id="shiftStart" type="time" name="start" step="600" class="form-control" value="{{ s.shift_start }}" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="shiftEnd">Shift End Time <span class="req">*</span></label>
+          <input id="shiftEnd" type="time" name="end" step="600" class="form-control" value="{{ s.shift_end }}" required>
+        </div>
+        <div class="form-group full" style="margin-top:6px;">
+          <button type="submit" class="btn btn-primary"><i data-lucide="save"></i>Save Working Hours</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

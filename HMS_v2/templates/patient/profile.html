@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>My Profile</h1>
+    <p>Keep your contact details up to date for appointment alerts and hospital communications.</p>
+  </div>
+</div>
+
+<div class="grid-21">
+  <div class="card">
+    <div class="card-body" style="text-align:center;padding:28px 22px;">
+      <div class="avatar avatar-lg avatar-teal" style="margin:0 auto 14px;">{{ user.initials }}</div>
+      <h3 style="margin:0 0 4px;color:var(--navy);">{{ p.name }}</h3>
+      <div style="color:var(--text-muted);font-size:13px;margin-bottom:16px;">Patient ID #{{ p.patient_id }}</div>
+      <div class="entity-info" style="text-align:left;background:var(--bg);padding:14px;border-radius:10px;border:1px solid var(--border);">
+        <div class="entity-info-row"><i data-lucide="user"></i><span>Gender: <strong>{{ 'Female' if p.gender == 'F' else ('Male' if p.gender == 'M' else 'Other') }}</strong></span></div>
+        <div class="entity-info-row"><i data-lucide="cake"></i><span>Date of Birth: <strong>{{ p.dob }}</strong></span></div>
+        <div class="entity-info-row"><i data-lucide="phone"></i><span>Phone: <strong>{{ p.phone }}</strong></span></div>
+        <div class="entity-info-row"><i data-lucide="mail"></i><span>Email: <strong>{{ p.email }}</strong></span></div>
+        <div class="entity-info-row"><i data-lucide="map-pin"></i><span>Address: <strong>{{ p.address }}</strong></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i data-lucide="edit-3"></i>Update Contact Information</h3>
+    </div>
+    <div class="card-body">
+      <form method="post" class="form-grid">
+        {{ csrf() }}
+        <div class="form-group">
+          <label class="form-label" for="profPhone">Phone Number</label>
+          <div class="input-wrap">
+            <i data-lucide="phone" class="input-icon"></i>
+            <input id="profPhone" name="phone" class="form-control has-icon" maxlength="15" value="{{ '' if p.phone == '-' else p.phone }}">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="profEmail">Email Address</label>
+          <div class="input-wrap">
+            <i data-lucide="mail" class="input-icon"></i>
+            <input id="profEmail" type="email" name="email" class="form-control has-icon" value="{{ '' if p.email == '-' else p.email }}">
+          </div>
+        </div>
+        <div class="form-group full">
+          <label class="form-label" for="profAddress">Residential Address</label>
+          <div class="input-wrap">
+            <i data-lucide="map-pin" class="input-icon"></i>
+            <input id="profAddress" name="address" class="form-control has-icon" maxlength="200" value="{{ '' if p.address == '-' else p.address }}">
+          </div>
+        </div>
+        <div class="form-group full" style="margin-top:6px;">
+          <button type="submit" class="btn btn-primary"><i data-lucide="save"></i>Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

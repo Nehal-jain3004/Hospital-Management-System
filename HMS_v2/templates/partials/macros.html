@@ -1,0 +1,182 @@
+{% macro badge(s) -%}
+{% set labels = {
+  'PENDING': 'Pending',
+  'APPROVED': 'Confirmed',
+  'COMPLETED': 'Completed',
+  'REJECTED': 'Rejected',
+  'WITHDRAWN': 'Withdrawn',
+  'CANCELLED': 'Cancelled'
+} %}
+<span class="badge badge-{{ s }}">{{ labels.get(s, s) }}</span>
+{%- endmacro %}
+
+{% macro empty_state(icon, title, subtitle, action_url=None, action_label=None) %}
+<div class="empty-state">
+  <div class="empty-icon"><i data-lucide="{{ icon }}"></i></div>
+  <h4>{{ title }}</h4>
+  <p>{{ subtitle }}</p>
+  {% if action_url and action_label %}
+    <a href="{{ action_url }}" class="btn btn-primary btn-sm"><i data-lucide="plus"></i>{{ action_label }}</a>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{% macro data_grid(rows, empty_title="No records available", empty_sub="Records will appear here once created.") %}
+{% if rows %}
+<div class="table-wrap">
+  <table class="data-table">
+    <thead>
+      <tr>
+        {% for k in rows[0] %}
+          <th>{{ k.replace('_', ' ')|title }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        {% for k, v in r.items() %}
+          <td>
+            {% if k == 'status' %}
+              {{ badge(v) }}
+            {% elif k in ('total_amount', 'room_charges', 'doctor_fee', 'medicine_charges', 'daily_charge', 'total_billed', 'collected') and v != '-' %}
+              <strong>&#8377;{{ "%.2f"|format(v|float) }}</strong>
+            {% else %}
+              {{ v }}
+            {% endif %}
+          </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  {{ empty_state('inbox', empty_title, empty_sub) }}
+{% endif %}
+{% endmacro %}
+
+{% macro appt_table(rows, mode, empty_msg="No appointments match the current view.", paginate=False) %}
+{% if not rows %}
+  {{ empty_state('calendar-x', 'No appointments found', empty_msg) }}
+{% else %}
+<div {% if paginate %}data-paginate-table data-per-page="10"{% endif %}>
+  {% if paginate %}
+  <div class="table-toolbar">
+    <div class="input-wrap" style="min-width:240px;max-width:320px;flex:1;">
+      <i data-lucide="search" class="input-icon"></i>
+      <input type="text" class="form-control has-icon" data-table-search placeholder="Quick filter table...">
+    </div>
+    <span class="pill-tag">{{ rows|length }} total</span>
+  </div>
+  {% endif %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Date &amp; Time</th>
+          {% if mode != 'patient' %}<th>Patient</th>{% endif %}
+          {% if mode in ('patient', 'staff') %}<th>Doctor &amp; Dept</th>{% endif %}
+          <th>Reason</th>
+          <th>Status</th>
+          <th>Clinical / Decision Note</th>
+          <th style="text-align:right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td><span class="pill-tag">#{{ r.appointment_id }}</span></td>
+          <td>
+            <div style="font-weight:600;color:var(--navy);">{{ r.appt_date }}</div>
+            <div style="font-size:12px;color:var(--text-muted);">{{ r.appt_time }}</div>
+          </td>
+          {% if mode != 'patient' %}
+          <td>
+            <div style="font-weight:600;">{{ r.patient }}</div>
+            {% if r.patient_id %}
+              <div style="font-size:11.5px;color:var(--text-muted);">PID #{{ r.patient_id }}</div>
+            {% endif %}
+          </td>
+          {% endif %}
+          {% if mode in ('patient', 'staff') %}
+          <td>
+            <div style="font-weight:600;">{{ r.doctor }}</div>
+            {% if r.dept_name %}
+              <div style="font-size:11.5px;color:var(--text-muted);">{{ r.dept_name }}</div>
+            {% endif %}
+          </td>
+          {% endif %}
+          <td style="max-width:210px;">{{ r.reason or '-' }}</td>
+          <td>{{ badge(r.status) }}</td>
+          <td style="max-width:210px;color:var(--text-secondary);font-size:12.5px;">{{ r.note or '-' }}</td>
+          <td style="text-align:right;white-space:nowrap;">
+            {% if mode == 'patient' and r.upcoming and r.status in ('PENDING', 'APPROVED') %}
+              <form method="post" style="display:inline;" action="{{ url_for('patient_cancel', appt_id=r.appointment_id) }}"
+                    data-confirm="Are you sure you want to cancel appointment #{{ r.appointment_id }} on {{ r.appt_date }} at {{ r.appt_time }}? The slot will be released immediately."
+                    data-confirm-title="Cancel Appointment" data-confirm-btn="Yes, Cancel">
+                {{ csrf() }}
+                <button class="btn btn-outline-danger btn-sm"><i data-lucide="x-circle"></i>Cancel</button>
+              </form>
+            {% elif mode == 'staff' and r.upcoming and r.status in ('PENDING', 'APPROVED') %}
+              <form method="post" style="display:inline;" action="{{ url_for('staff_cancel', appt_id=r.appointment_id) }}"
+                    data-confirm="Cancel appointment #{{ r.appointment_id }} for {{ r.patient }}? The slot will become available again."
+                    data-confirm-title="Cancel Appointment" data-confirm-btn="Cancel Visit">
+                {{ csrf() }}
+                <button class="btn btn-outline-danger btn-sm"><i data-lucide="x-circle"></i>Cancel</button>
+              </form>
+            {% elif mode == 'doctor_req' and r.status == 'PENDING' %}
+              <div style="display:inline-flex;gap:6px;">
+                <form method="post" style="display:inline;" action="{{ url_for('doctor_action', appt_id=r.appointment_id, action='approve') }}">
+                  {{ csrf() }}
+                  <button class="btn btn-success btn-sm"><i data-lucide="check"></i>Approve</button>
+                </form>
+                <button type="button" class="btn btn-outline-danger btn-sm"
+                        data-open-reason
+                        data-action="{{ url_for('doctor_action', appt_id=r.appointment_id, action='reject') }}"
+                        data-title="Reject Appointment #{{ r.appointment_id }}"
+                        data-sub="Patient {{ r.patient }} will see this reason and the {{ r.appt_time }} slot will reopen."
+                        data-btn-text="Reject Request"
+                        data-btn-class="btn-danger">
+                  <i data-lucide="x"></i>Reject
+                </button>
+              </div>
+            {% elif mode == 'doctor_sched' and r.status == 'APPROVED' %}
+              <div style="display:inline-flex;gap:6px;">
+                {% if r.can_complete %}
+                <form method="post" style="display:inline;" action="{{ url_for('doctor_action', appt_id=r.appointment_id, action='complete') }}">
+                  {{ csrf() }}
+                  <button class="btn btn-blue btn-sm"><i data-lucide="check-circle-2"></i>Complete</button>
+                </form>
+                {% endif %}
+                {% if r.upcoming %}
+                <button type="button" class="btn btn-outline-warning btn-sm"
+                        data-open-reason
+                        data-action="{{ url_for('doctor_action', appt_id=r.appointment_id, action='withdraw') }}"
+                        data-title="Withdraw Appointment #{{ r.appointment_id }}"
+                        data-sub="Explain why this confirmed visit with {{ r.patient }} is being withdrawn."
+                        data-btn-text="Withdraw Visit"
+                        data-btn-class="btn-warning">
+                  <i data-lucide="rotate-ccw"></i>Withdraw
+                </button>
+                {% endif %}
+              </div>
+            {% else %}
+              <span style="color:var(--text-muted);font-size:12px;">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if paginate %}
+  <div class="pagination-bar">
+    <span data-page-info></span>
+    <div class="page-btns" data-page-btns></div>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+{% endmacro %}

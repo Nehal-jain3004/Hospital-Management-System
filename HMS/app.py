@@ -10,8 +10,8 @@ app = Flask(__name__)
 app.secret_key = "hms-demo"
 
 def db():
-    return pymysql.connect(unix_socket=os.environ.get("HMS_SOCK", "/run/mysqld/mysqld.sock"),
-                           user="root", database="hms",
+    return pymysql.connect(host="localhost", port=3306, user="root", password="root",
+                           database="hms",
                            cursorclass=pymysql.cursors.DictCursor, autocommit=False)
 
 def q(sql, args=(), one=False):

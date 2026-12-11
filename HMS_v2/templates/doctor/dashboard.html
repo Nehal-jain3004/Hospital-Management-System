@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import appt_table, data_grid, badge, empty_state %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Good day, {{ name }}</h1>
+    <p>{{ doc_info.specialization }} · {{ doc_info.dept_name }} (Floor {{ doc_info.floor_no }})</p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('doctor_requests') }}" class="btn btn-primary">
+      <i data-lucide="inbox"></i>Pending Requests ({{ n_pending }})
+    </a>
+    <a href="{{ url_for('doctor_hours') }}" class="btn btn-outline">
+      <i data-lucide="clock"></i>Working Hours
+    </a>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Total Appointments</div>
+      <div class="kpi-value">{{ n_total }}</div>
+      <div class="kpi-sub">All recorded visits</div>
+    </div>
+    <div class="kpi-icon kpi-navy"><i data-lucide="calendar"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Today's Schedule</div>
+      <div class="kpi-value">{{ n_today }}</div>
+      <div class="kpi-sub">Approved &amp; completed today</div>
+    </div>
+    <div class="kpi-icon kpi-blue"><i data-lucide="calendar-clock"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Pending Requests</div>
+      <div class="kpi-value">{{ n_pending }}</div>
+      <div class="kpi-sub">Awaiting your decision</div>
+    </div>
+    <div class="kpi-icon kpi-amber"><i data-lucide="bell-ring"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Completed Visits</div>
+      <div class="kpi-value">{{ n_completed }}</div>
+      <div class="kpi-sub">Consultations finished</div>
+    </div>
+    <div class="kpi-icon kpi-green"><i data-lucide="check-circle-2"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Admitted Patients</div>
+      <div class="kpi-value">{{ n_inpat }}</div>
+      <div class="kpi-sub">Currently under your care</div>
+    </div>
+    <div class="kpi-icon kpi-teal"><i data-lucide="bed-double"></i></div>
+  </div>
+</div>
+
+<!-- Pending Requests -->
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header">
+    <h3 class="card-title"><i data-lucide="inbox"></i>Newest Appointment Requests</h3>
+    <a href="{{ url_for('doctor_requests') }}" class="btn btn-outline btn-sm">See All Requests</a>
+  </div>
+  <div class="card-body p-0">
+    {{ appt_table(pending, 'doctor_req', empty_msg='No pending appointment requests waiting for approval.') }}
+  </div>
+</div>
+
+<div class="grid-12">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i data-lucide="calendar-check"></i>Today's Consultations</h3>
+      <a href="{{ url_for('doctor_schedule', when='today') }}" class="btn btn-outline btn-sm">Full Schedule</a>
+    </div>
+    <div class="card-body p-0">
+      {{ appt_table(today, 'doctor_sched', empty_msg='No consultations scheduled for today.') }}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i data-lucide="calendar-days"></i>Upcoming Confirmed Visits</h3>
+      <a href="{{ url_for('doctor_schedule', when='upcoming') }}" class="btn btn-outline btn-sm">View All</a>
+    </div>
+    <div class="card-body">
+      {% if upcoming %}
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          {% for u in upcoming %}
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--border);">
+            <div>
+              <div style="font-weight:600;color:var(--navy);">{{ u.patient }}</div>
+              <div style="font-size:12px;color:var(--text-muted);">{{ u.appt_date }} at {{ u.appt_time }} · {{ u.reason or 'Consultation' }}</div>
+            </div>
+            {{ badge(u.status) }}
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        {{ empty_state('calendar', 'No upcoming visits', 'Approved appointments for future dates will appear here.') }}
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Admitted Patients -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title"><i data-lucide="bed-double"></i>My Admitted In-Patients</h3>
+  </div>
+  <div class="card-body p-0">
+    {{ data_grid(inpat, empty_title='No active in-patients', empty_sub='Patients admitted under your care will appear here.') }}
+  </div>
+</div>
+{% endblock %}

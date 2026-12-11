@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import data_grid %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Hospital Reports &amp; Analytics</h1>
+    <p>Live operational metrics, revenue performance, department distribution, and patient audit reports.</p>
+  </div>
+  <div class="page-actions">
+    <button type="button" class="btn btn-outline no-print" onclick="window.print()"><i data-lucide="printer"></i>Print Report</button>
+  </div>
+</div>
+
+<!-- Chart.js Analytics Grid -->
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i data-lucide="trending-up"></i>Appointment &amp; Intake Trends</h3>
+    </div>
+    <div class="card-body">
+      <div class="chart-box"><canvas id="repTrendChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i data-lucide="bar-chart-3"></i>Department-Wise Workload</h3>
+    </div>
+    <div class="card-body">
+      <div class="chart-box"><canvas id="repDeptChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i data-lucide="pie-chart"></i>Appointment Status Breakdown</h3>
+    </div>
+    <div class="card-body">
+      <div class="chart-box"><canvas id="repStatusChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i data-lucide="indian-rupee"></i>Revenue &amp; Collection Overview</h3>
+    </div>
+    <div class="card-body">
+      <div class="chart-box"><canvas id="repRevChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- Operational SQL Reports -->
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><h3 class="card-title"><i data-lucide="bed-double"></i>A · Room Availability</h3></div>
+    <div class="card-body p-0">{{ data_grid(a) }}</div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h3 class="card-title"><i data-lucide="receipt"></i>F · Billing Summary</h3></div>
+    <div class="card-body p-0">{{ data_grid(f) }}</div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header"><h3 class="card-title"><i data-lucide="activity"></i>B · Currently Admitted In-Patients</h3></div>
+  <div class="card-body p-0">{{ data_grid(b, empty_title='No current admissions', empty_sub='All beds are currently vacant.') }}</div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><h3 class="card-title"><i data-lucide="stethoscope"></i>C · Doctor Workload</h3></div>
+    <div class="card-body p-0">{{ data_grid(c) }}</div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h3 class="card-title"><i data-lucide="check-square"></i>E · Doctor Approval Statistics</h3></div>
+    <div class="card-body p-0">{{ data_grid(e) }}</div>
+  </div>
+</div>
+
+<!-- Patient History Explorer -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title"><i data-lucide="folder-search"></i>G · Patient Clinical History Explorer</h3>
+    <form method="get" class="filter-bar">
+      <select name="patient_id" class="form-control" style="min-width:220px;">
+        {% for p in pats %}
+          <option value="{{ p.patient_id }}" {{ 'selected' if p.patient_id == pid }}>{{ p.name }} (#{{ p.patient_id }})</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-primary btn-sm"><i data-lucide="search"></i>Load History</button>
+    </form>
+  </div>
+  <div class="card-body p-0">
+    {{ data_grid(g, empty_title='No history for this patient', empty_sub='No appointments or admissions found for the selected patient.') }}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const analytics = {{ analytics|tojson }};
+
+  new Chart(document.getElementById('repTrendChart'), {
+    type: 'line',
+    data: {
+      labels: analytics.trends.labels,
+      datasets: [{
+        label: 'Appointments',
+        data: analytics.trends.counts,
+        borderColor: '#2878B5',
+        backgroundColor: 'rgba(40, 120, 181, 0.12)',
+        fill: true,
+        tension: 0.32,
+        pointRadius: 4
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+    }
+  });
+
+  new Chart(document.getElementById('repDeptChart'), {
+    type: 'bar',
+    data: {
+      labels: analytics.depts.labels,
+      datasets: [
+        { label: 'Appointments', data: analytics.depts.appts, backgroundColor: '#2878B5', borderRadius: 5 },
+        { label: 'Admissions', data: analytics.depts.adms, backgroundColor: '#20B2AA', borderRadius: 5 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+    }
+  });
+
+  new Chart(document.getElementById('repStatusChart'), {
+    type: 'doughnut',
+    data: {
+      labels: analytics.statuses.labels,
+      datasets: [{
+        data: analytics.statuses.counts,
+        backgroundColor: ['#10B981', '#2878B5', '#F59E0B', '#EF4444', '#64748B', '#9A3412'],
+        borderWidth: 2, borderColor: '#fff'
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '62%',
+      plugins: { legend: { position: 'bottom' } }
+    }
+  });
+
+  new Chart(document.getElementById('repRevChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Total Billed', 'Collected', 'Pending'],
+      datasets: [{
+        label: 'Amount (INR)',
+        data: [analytics.revenue.total, analytics.revenue.collected, analytics.revenue.pending],
+        backgroundColor: ['#163A5F', '#10B981', '#F59E0B'],
+        borderRadius: 6, maxBarThickness: 54
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true } }
+    }
+  });
+</script>
+{% endblock %}

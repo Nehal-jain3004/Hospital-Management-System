@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import empty_state %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>My Patients</h1>
+    <p>Directory of patients who have consulted or been admitted under your care.</p>
+  </div>
+</div>
+
+{% if rows %}
+<div class="card" data-paginate-table data-per-page="12">
+  <div class="table-toolbar">
+    <div class="input-wrap" style="min-width:250px;max-width:340px;flex:1;">
+      <i data-lucide="search" class="input-icon"></i>
+      <input type="text" class="form-control has-icon" data-table-search placeholder="Search patient by name, phone, or ID...">
+    </div>
+    <span class="pill-tag">{{ rows|length }} patients</span>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Patient ID</th>
+          <th>Patient Name</th>
+          <th>Gender &amp; Age</th>
+          <th>Phone</th>
+          <th>Completed Visits</th>
+          <th>Last Visit</th>
+          <th style="text-align:right;">Medical Record</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td><span class="pill-tag">#{{ r.patient_id }}</span></td>
+          <td><strong>{{ r.name }}</strong></td>
+          <td>{{ 'Female' if r.gender == 'F' else ('Male' if r.gender == 'M' else 'Other') }}, {{ r.age }} yrs</td>
+          <td>{{ r.phone }}</td>
+          <td><span class="badge badge-COMPLETED">{{ r.visits }} visits</span></td>
+          <td>{{ r.last_visit }}</td>
+          <td style="text-align:right;">
+            <a href="{{ url_for('doctor_patient', pid=r.patient_id) }}" class="btn btn-outline btn-sm">
+              <i data-lucide="folder-open"></i>Open Record
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="pagination-bar">
+    <span data-page-info></span>
+    <div class="page-btns" data-page-btns></div>
+  </div>
+</div>
+{% else %}
+<div class="card">
+  <div class="card-body">
+    {{ empty_state('users', 'No patients yet', 'Patients who book appointments or are admitted under your care will appear here.') }}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

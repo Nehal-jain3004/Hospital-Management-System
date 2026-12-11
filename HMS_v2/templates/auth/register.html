@@ -1,0 +1,176 @@
+{% extends "auth/base_auth.html" %}
+{% block auth_content %}
+<div class="auth-card wide">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+    <div>
+      <h2 style="margin:0 0 4px;font-size:21px;color:var(--navy);">Hospital Portal Registration</h2>
+      <p style="margin:0;color:var(--text-muted);font-size:13px;">Select your account type to continue</p>
+    </div>
+    <a href="{{ url_for('index') }}" class="btn btn-outline btn-sm"><i data-lucide="arrow-left"></i>Sign In</a>
+  </div>
+
+  <div class="role-tabs" id="regRoleTabs">
+    <button type="button" class="role-tab {{ 'active' if reg_role == 'patient' }}" data-reg-tab="patient">
+      <i data-lucide="user"></i>Patient
+    </button>
+    <button type="button" class="role-tab {{ 'active' if reg_role == 'doctor' }}" data-reg-tab="doctor">
+      <i data-lucide="stethoscope"></i>Doctor
+    </button>
+    <button type="button" class="role-tab {{ 'active' if reg_role == 'staff' }}" data-reg-tab="staff">
+      <i data-lucide="shield"></i>Staff
+    </button>
+  </div>
+
+  <!-- Patient Self-Registration Form -->
+  <div id="regPanel-patient" style="{{ '' if reg_role == 'patient' else 'display:none;' }}">
+    <form method="post" action="{{ url_for('register') }}" class="form-grid">
+      {{ csrf() }}
+      <div class="form-group full">
+        <label class="form-label">Full Name <span class="req">*</span></label>
+        <div class="input-wrap">
+          <i data-lucide="user" class="input-icon"></i>
+          <input name="name" class="form-control has-icon" required maxlength="100" value="{{ f.get('name', '') }}" placeholder="e.g. Ananya Deshmukh">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Gender <span class="req">*</span></label>
+        <select name="gender" class="form-control" required>
+          <option value="F" {{ 'selected' if f.get('gender') == 'F' }}>Female</option>
+          <option value="M" {{ 'selected' if f.get('gender') == 'M' }}>Male</option>
+          <option value="O" {{ 'selected' if f.get('gender') == 'O' }}>Other</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Date of Birth <span class="req">*</span></label>
+        <input type="date" name="dob" class="form-control" required value="{{ f.get('dob', '') }}">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Phone Number</label>
+        <div class="input-wrap">
+          <i data-lucide="phone" class="input-icon"></i>
+          <input name="phone" class="form-control has-icon" maxlength="15" value="{{ f.get('phone', '') }}" placeholder="10-digit mobile">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <div class="input-wrap">
+          <i data-lucide="mail" class="input-icon"></i>
+          <input type="email" name="email" class="form-control has-icon" value="{{ f.get('email', '') }}" placeholder="name@example.com">
+        </div>
+      </div>
+
+      <div class="form-group full">
+        <label class="form-label">Residential Address</label>
+        <div class="input-wrap">
+          <i data-lucide="map-pin" class="input-icon"></i>
+          <input name="address" class="form-control has-icon" maxlength="200" value="{{ f.get('address', '') }}" placeholder="City, Street / Locality">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Username <span class="req">*</span></label>
+        <div class="input-wrap">
+          <i data-lucide="at-sign" class="input-icon"></i>
+          <input name="username" class="form-control has-icon" required value="{{ f.get('username', '') }}" placeholder="letters, digits, _ or .">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Password <span class="req">*</span></label>
+        <div class="input-wrap">
+          <i data-lucide="lock" class="input-icon"></i>
+          <input type="password" name="password" class="form-control has-icon has-toggle" required minlength="6" placeholder="Min. 6 characters">
+          <button type="button" class="pw-toggle" data-pw-toggle aria-label="Show password"><i data-lucide="eye"></i></button>
+        </div>
+      </div>
+
+      <div class="form-group full">
+        <label class="form-label">Confirm Password <span class="req">*</span></label>
+        <div class="input-wrap">
+          <i data-lucide="lock" class="input-icon"></i>
+          <input type="password" name="confirm" class="form-control has-icon has-toggle" required minlength="6" placeholder="Re-enter password">
+          <button type="button" class="pw-toggle" data-pw-toggle aria-label="Show password"><i data-lucide="eye"></i></button>
+        </div>
+      </div>
+
+      <div class="form-group full" style="margin-top:4px;">
+        <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">
+          <i data-lucide="user-plus"></i>Create Patient Account
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Doctor Registration Policy (RBAC Protected) -->
+  <div id="regPanel-doctor" style="{{ '' if reg_role == 'doctor' else 'display:none;' }}">
+    <div class="alert alert-info">
+      <i data-lucide="shield-alert"></i>
+      <div>
+        <strong>Clinical Credentialing Required</strong><br>
+        To protect patient safety and comply with hospital role-based access control, Doctor accounts cannot be self-created from the public portal.
+      </div>
+    </div>
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px;">
+      <h4 style="margin:0 0 8px;color:var(--navy);font-size:14.5px;">How Doctor Onboarding Works</h4>
+      <ol style="margin:0;padding-left:18px;color:var(--text-secondary);font-size:13px;line-height:1.7;">
+        <li>Sign in as an authorized <strong>Hospital Staff Administrator</strong>.</li>
+        <li>Navigate to <strong>Doctors &rarr; Register Doctor</strong> in the Staff Portal.</li>
+        <li>Assign department, specialization, working shift hours, and portal login credentials.</li>
+      </ol>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <a href="{{ url_for('login', role='staff') }}" class="btn btn-primary" style="flex:1;">
+        <i data-lucide="shield"></i>Staff Sign In to Onboard Doctor
+      </a>
+      <a href="{{ url_for('login', role='doctor') }}" class="btn btn-outline" style="flex:1;">
+        <i data-lucide="stethoscope"></i>Existing Doctor Login
+      </a>
+    </div>
+  </div>
+
+  <!-- Staff Registration Policy (RBAC Protected) -->
+  <div id="regPanel-staff" style="{{ '' if reg_role == 'staff' else 'display:none;' }}">
+    <div class="alert alert-warning">
+      <i data-lucide="lock"></i>
+      <div>
+        <strong>Administrative Authorization Required</strong><br>
+        Hospital Staff accounts carry elevated privileges (patient registration, admissions, billing, and reports) and can only be provisioned by an existing Staff Administrator.
+      </div>
+    </div>
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px;">
+      <h4 style="margin:0 0 8px;color:var(--navy);font-size:14.5px;">How Staff Onboarding Works</h4>
+      <ol style="margin:0;padding-left:18px;color:var(--text-secondary);font-size:13px;line-height:1.7;">
+        <li>Log in via the <strong>Admin &amp; Staff Portal</strong>.</li>
+        <li>Open <strong>Staff Management</strong> from the sidebar.</li>
+        <li>Create a verified staff record and login credentials directly in the hospital database.</li>
+      </ol>
+    </div>
+    <a href="{{ url_for('login', role='staff') }}" class="btn btn-primary" style="width:100%;">
+      <i data-lucide="log-in"></i>Sign In as Staff Administrator
+    </a>
+  </div>
+
+  <div style="text-align:center;margin-top:18px;padding-top:14px;border-top:1px solid var(--border);font-size:13px;color:var(--text-muted);">
+    Already registered? <a href="{{ url_for('login', role='patient') }}" style="font-weight:600;">Sign in here</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block auth_scripts %}
+<script>
+  document.querySelectorAll('[data-reg-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.regTab;
+      document.querySelectorAll('[data-reg-tab]').forEach(b => b.classList.toggle('active', b === btn));
+      ['patient', 'doctor', 'staff'].forEach(r => {
+        const p = document.getElementById('regPanel-' + r);
+        if (p) p.style.display = (r === target) ? '' : 'none';
+      });
+    });
+  });
+</script>
+{% endblock %}

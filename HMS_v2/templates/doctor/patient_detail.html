@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import appt_table, data_grid %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ p.name }} <span class="pill-tag" style="vertical-align:middle;">PID #{{ p.patient_id }}</span></h1>
+    <p>{{ 'Female' if p.gender == 'F' else ('Male' if p.gender == 'M' else 'Other') }} · {{ p.age }} years old · Phone: {{ p.phone }} · {{ p.address }}</p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('doctor_patients') }}" class="btn btn-outline"><i data-lucide="arrow-left"></i>Back to My Patients</a>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header">
+    <h3 class="card-title"><i data-lucide="calendar-clock"></i>Consultations With Me</h3>
+  </div>
+  <div class="card-body p-0">
+    {{ appt_table(visits, 'doctor_sched', empty_msg='No consultations recorded with this patient.') }}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title"><i data-lucide="bed-double"></i>Hospital Stays Under My Care</h3>
+  </div>
+  <div class="card-body p-0">
+    {{ data_grid(adm, empty_title='No inpatient stays', empty_sub='No hospital admissions under your care for this patient.') }}
+  </div>
+</div>
+{% endblock %}

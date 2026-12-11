@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import appt_table, data_grid, badge %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ p.name }} <span class="pill-tag" style="vertical-align:middle;">PID #{{ p.patient_id }}</span></h1>
+    <p>{{ 'Female' if p.gender == 'F' else ('Male' if p.gender == 'M' else 'Other') }} · {{ p.age }} yrs (DOB: {{ p.dob }}) · {{ p.phone }} · {{ p.address }}</p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('staff_patients') }}" class="btn btn-outline"><i data-lucide="arrow-left"></i>Back to Directory</a>
+    <a href="{{ url_for('staff_book', patient_id=p.patient_id) }}" class="btn btn-primary"><i data-lucide="calendar-plus"></i>Book Appointment</a>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Total Appointments</div>
+      <div class="kpi-value">{{ visits|length }}</div>
+    </div>
+    <div class="kpi-icon kpi-blue"><i data-lucide="calendar"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Clinical Events</div>
+      <div class="kpi-value">{{ hist|length }}</div>
+    </div>
+    <div class="kpi-icon kpi-teal"><i data-lucide="activity"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Portal Account</div>
+      <div class="kpi-value" style="font-size:18px;margin-top:4px;">{{ '@' + p.username if p.username != '-' else 'Walk-in' }}</div>
+      <div class="kpi-sub">{{ 'Registered ' + p.registered_at if p.registered_at != '-' else 'No portal login' }}</div>
+    </div>
+    <div class="kpi-icon kpi-navy"><i data-lucide="user-check"></i></div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header">
+    <h3 class="card-title"><i data-lucide="calendar-clock"></i>Appointment History</h3>
+  </div>
+  <div class="card-body p-0">
+    {{ appt_table(visits, 'staff', empty_msg='No appointments recorded for this patient.') }}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title"><i data-lucide="file-text"></i>Unified Medical History (Visits &amp; Admissions)</h3>
+  </div>
+  <div class="card-body p-0">
+    {{ data_grid(hist, empty_title='No clinical history yet', empty_sub='Completed consultations and hospital admissions will appear here.') }}
+  </div>
+</div>
+{% endblock %}

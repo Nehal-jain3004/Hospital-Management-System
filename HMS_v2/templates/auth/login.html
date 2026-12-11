@@ -1,0 +1,70 @@
+{% extends "auth/base_auth.html" %}
+{% block auth_content %}
+<div class="auth-card">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+    <div>
+      <h2 style="margin:0 0 4px;font-size:21px;color:var(--navy);">{{ role|capitalize }} Sign In</h2>
+      <p style="margin:0;color:var(--text-muted);font-size:13px;">Enter your credentials to access the {{ role }} workspace</p>
+    </div>
+    <a href="{{ url_for('index') }}" class="btn btn-outline btn-sm"><i data-lucide="arrow-left"></i>Portals</a>
+  </div>
+
+  <!-- Separate Portal Tabs -->
+  <div class="role-tabs">
+    <a href="{{ url_for('login', role='patient') }}" class="role-tab {{ 'active' if role == 'patient' }}">
+      <i data-lucide="user"></i>Patient
+    </a>
+    <a href="{{ url_for('login', role='doctor') }}" class="role-tab {{ 'active' if role == 'doctor' }}">
+      <i data-lucide="stethoscope"></i>Doctor
+    </a>
+    <a href="{{ url_for('login', role='staff') }}" class="role-tab {{ 'active' if role == 'staff' }}">
+      <i data-lucide="shield"></i>Staff
+    </a>
+  </div>
+
+  <form method="post" style="display:flex;flex-direction:column;gap:14px;">
+    {{ csrf() }}
+    <div class="form-group">
+      <label class="form-label" for="loginUsername">Username</label>
+      <div class="input-wrap">
+        <i data-lucide="user" class="input-icon"></i>
+        <input id="loginUsername" name="username" class="form-control has-icon" placeholder="e.g. {{ demo[0] }}" required autofocus autocomplete="username">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <label class="form-label" for="loginPassword">Password</label>
+        <button type="button" data-modal-open="forgotPwModal" style="background:none;border:0;color:var(--blue);font-size:12px;font-weight:600;cursor:pointer;padding:0;">Forgot password?</button>
+      </div>
+      <div class="input-wrap">
+        <i data-lucide="lock" class="input-icon"></i>
+        <input id="loginPassword" type="password" name="password" class="form-control has-icon has-toggle" placeholder="Enter your password" required autocomplete="current-password">
+        <button type="button" class="pw-toggle" data-pw-toggle aria-label="Show password">
+          <i data-lucide="eye"></i>
+        </button>
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-lg" style="width:100%;margin-top:4px;">
+      <i data-lucide="log-in"></i>Sign In to {{ role|capitalize }} Portal
+    </button>
+  </form>
+
+  {% if hints %}
+  <div class="demo-box">
+    <div>
+      <span style="color:var(--text-muted);display:block;font-size:11px;text-transform:uppercase;font-weight:700;">Demo {{ role }} credentials</span>
+      <strong>{{ demo[0] }}</strong> / <code style="color:var(--navy);">{{ demo[1] }}</code>
+    </div>
+    <button type="button" class="btn btn-outline btn-sm" onclick="fillDemoCredentials('{{ demo[0] }}', '{{ demo[1] }}')">
+      Use Demo
+    </button>
+  </div>
+  {% endif %}
+
+  <div style="text-align:center;margin-top:18px;padding-top:16px;border-top:1px solid var(--border);font-size:13px;color:var(--text-muted);">
+    Need an account? <a href="{{ url_for('register', role=role) }}" style="font-weight:600;">Registration options</a>
+  </div>
+</div>
+{% endblock %}

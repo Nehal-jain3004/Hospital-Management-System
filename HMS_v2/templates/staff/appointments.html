@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import appt_table %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Appointment Management</h1>
+    <p>Monitor outpatient schedules across all departments, filter by status, or book on behalf of a patient.</p>
+  </div>
+  <div class="page-actions">
+    <div class="view-tabs">
+      <button type="button" class="view-tab active" data-appt-view="list"><i data-lucide="list"></i>List View</button>
+      <button type="button" class="view-tab" data-appt-view="calendar"><i data-lucide="calendar"></i>Calendar View</button>
+    </div>
+    <a href="{{ url_for('staff_book') }}" class="btn btn-primary"><i data-lucide="calendar-plus"></i>Book for Patient</a>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-body" style="padding:14px 20px;">
+    <form method="get" class="filter-bar">
+      <div class="form-group">
+        <label class="form-label" for="apptDate">Date</label>
+        <input id="apptDate" type="date" name="date" class="form-control" value="{{ day }}">
+      </div>
+      <div class="form-group" style="min-width:160px;">
+        <label class="form-label" for="apptStatus">Status</label>
+        <select id="apptStatus" name="status" class="form-control">
+          <option value="">All Statuses</option>
+          {% for s in ['PENDING', 'APPROVED', 'COMPLETED', 'REJECTED', 'WITHDRAWN', 'CANCELLED'] %}
+            <option value="{{ s }}" {{ 'selected' if s == status }}>{{ 'CONFIRMED' if s == 'APPROVED' else s }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="min-width:200px;">
+        <label class="form-label" for="apptDoc">Doctor</label>
+        <select id="apptDoc" name="doctor_id" class="form-control">
+          <option value="">All Doctors</option>
+          {% for d in docs %}
+            <option value="{{ d.doctor_id }}" {{ 'selected' if d.doctor_id == doc }}>{{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary"><i data-lucide="filter"></i>Apply Filters</button>
+      {% if day or status or doc %}
+        <a href="{{ url_for('staff_appts') }}" class="btn btn-outline">Reset</a>
+      {% endif %}
+    </form>
+  </div>
+</div>
+
+<div class="card" id="staffApptList">
+  <div class="card-body p-0">
+    {{ appt_table(rows, 'staff', empty_msg='No appointments match your filter criteria.', paginate=True) }}
+  </div>
+</div>
+
+<div class="card" id="staffApptCal" style="display:none;">
+  <div class="card-body">
+    <div id="staffCalendarMount"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const staffEvents = {{ rows|tojson }};
+  let staffCalReady = false;
+  document.querySelectorAll('[data-appt-view]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-appt-view]').forEach(b => b.classList.toggle('active', b === btn));
+      const mode = btn.dataset.apptView;
+      document.getElementById('staffApptList').style.display = mode === 'list' ? '' : 'none';
+      document.getElementById('staffApptCal').style.display = mode === 'calendar' ? '' : 'none';
+      if (mode === 'calendar' && !staffCalReady) {
+        renderApptCalendar('staffCalendarMount', staffEvents);
+        staffCalReady = true;
+      }
+    });
+  });
+</script>
+{% endblock %}
