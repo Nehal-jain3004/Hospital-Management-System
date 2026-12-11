@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ 'Book Appointment for Patient' if patients else 'Book an Appointment' }}</h1>
+    <p>Select a department, physician, and date to view live {{ mins }}-minute available slots.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('staff_appts' if patients else 'patient_appts') }}" class="btn btn-outline">
+      <i data-lucide="calendar"></i>View Appointments
+    </a>
+  </div>
+</div>
+
+<div class="alert alert-info">
+  <i data-lucide="info"></i>
+  <div>
+    Each consultation is a <strong>{{ mins }}-minute slot</strong> (one active appointment per patient per day, up to {{ ahead }} days ahead). Requests are confirmed once approved by the doctor.
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header">
+    <h3 class="card-title"><i data-lucide="search"></i>Step 1 · Select Doctor &amp; Date</h3>
+  </div>
+  <div class="card-body">
+    <form method="get" class="form-grid" id="slotSearchForm">
+      {% if patients %}
+      <div class="form-group">
+        <label class="form-label" for="bookPatient">Patient <span class="req">*</span></label>
+        <select id="bookPatient" name="patient_id" class="form-control" required>
+          {% for p in patients %}
+            <option value="{{ p.patient_id }}" {{ 'selected' if p.patient_id == sel_pat }}>{{ p.name }} (#{{ p.patient_id }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+
+      <div class="form-group">
+        <label class="form-label" for="deptFilter">Filter by Department</label>
+        <select id="deptFilter" class="form-control">
+          <option value="">All Departments</option>
+          {% for dept in departments %}
+            <option value="{{ dept }}">{{ dept }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="bookDoctor">Doctor <span class="req">*</span></label>
+        <select id="bookDoctor" name="doctor_id" class="form-control" required>
+          {% for d in doctors %}
+            <option value="{{ d.doctor_id }}" data-dept="{{ d.dept_name }}" {{ 'selected' if d.doctor_id == sel_doc }}>
+              {{ d.name }} — {{ d.specialization }} ({{ d.dept_name }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="bookDate">Appointment Date <span class="req">*</span></label>
+        <input id="bookDate" type="date" name="date" class="form-control" value="{{ sel_date }}" min="{{ min_date }}" max="{{ max_date }}" required>
+      </div>
+
+      <div class="form-group" style="justify-content:flex-end;">
+        <button type="submit" class="btn btn-primary"><i data-lucide="clock"></i>Check Available Slots</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if slots is not none %}
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title"><i data-lucide="calendar-check"></i>Step 2 · Choose Time Slot — {{ doc_name }}</h3>
+      <span style="font-size:12.5px;color:var(--text-muted);">{{ sel_date }} · {{ free }} of {{ slots|length }} slots available</span>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <span class="badge badge-Available">Available</span>
+      <span class="badge badge-Occupied">Taken</span>
+      <span class="badge badge-CANCELLED">Passed</span>
+    </div>
+  </div>
+  <div class="card-body">
+    {% if own_day %}
+    <div class="alert alert-danger">
+      <i data-lucide="alert-triangle"></i>
+      <div>
+        {{ 'This patient already has' if patients else 'You already have' }} an active appointment on <strong>{{ sel_date }}</strong> at <strong>{{ own_day.appt_time }}</strong>. Only one visit per patient per day is allowed.
+      </div>
+    </div>
+    {% endif %}
+
+    {% if not slots %}
+      <p style="color:var(--text-muted);margin:0;">No working slots configured for this doctor on {{ sel_date }}.</p>
+    {% else %}
+      <form method="post" action="{{ action }}">
+        {{ csrf() }}
+        <input type="hidden" name="doctor_id" value="{{ sel_doc }}">
+        <input type="hidden" name="date" value="{{ sel_date }}">
+        {% if patients %}
+          <input type="hidden" name="patient_id" value="{{ sel_pat }}">
+        {% endif %}
+
+        <div class="slots-grid">
+          {% for s in slots %}
+            {% if s.state == 'free' and not own_day %}
+              <label class="slot-item slot-free">
+                <input type="radio" name="slot" value="{{ s.t }}" required>
+                <span class="slot-chip">{{ s.t }}</span>
+              </label>
+            {% else %}
+              <div class="slot-item slot-{{ s.state }}">
+                <span class="slot-chip">{{ s.t }}</span>
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+
+        {% if not own_day and free %}
+        <div class="form-grid" style="align-items:end;padding-top:14px;border-top:1px solid var(--border);">
+          <div class="form-group" style="grid-column:span 2;">
+            <label class="form-label" for="visitReason">Reason for Visit / Chief Complaint <span class="req">*</span></label>
+            <input id="visitReason" name="reason" class="form-control" required maxlength="200" placeholder="e.g. Fever follow-up, routine checkup, chest pain evaluation">
+          </div>
+          <div class="form-group">
+            <button type="submit" class="btn btn-success btn-lg"><i data-lucide="send"></i>Request Appointment</button>
+          </div>
+        </div>
+        {% endif %}
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const deptSel = document.getElementById('deptFilter');
+  const docSel = document.getElementById('bookDoctor');
+  if (deptSel && docSel) {
+    const allOpts = Array.from(docSel.options).map(o => o.cloneNode(true));
+    deptSel.addEventListener('change', () => {
+      const val = deptSel.value;
+      const cur = docSel.value;
+      docSel.innerHTML = '';
+      allOpts.forEach(o => {
+        if (!val || o.dataset.dept === val) {
+          docSel.appendChild(o.cloneNode(true));
+        }
+      });
+      if (Array.from(docSel.options).some(o => o.value === cur)) {
+        docSel.value = cur;
+      }
+    });
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Account Settings &amp; Security</h1>
+    <p>Manage your portal credentials and review your hospital role permissions.</p>
+  </div>
+</div>
+
+<div class="grid-21">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i data-lucide="user-check"></i>Active Session Profile</h3>
+    </div>
+    <div class="card-body">
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
+        <div class="avatar avatar-lg">{{ user.initials }}</div>
+        <div>
+          <div style="font-size:17px;font-weight:700;color:var(--navy);">{{ user.name }}</div>
+          <div style="font-size:13px;color:var(--text-muted);">@{{ user.username }} · <span class="badge badge-APPROVED">{{ user.role }}</span></div>
+        </div>
+      </div>
+      <div class="entity-info" style="background:var(--bg);padding:14px;border-radius:10px;border:1px solid var(--border);">
+        <div class="entity-info-row"><i data-lucide="shield"></i><span>Portal Access: <strong>{{ user.role }} Workspace</strong></span></div>
+        <div class="entity-info-row"><i data-lucide="key-round"></i><span>Authentication: <strong>PBKDF2-SHA256 + CSRF Protected</strong></span></div>
+        {% if profile_meta %}
+          {% for k, v in profile_meta.items() %}
+            <div class="entity-info-row"><i data-lucide="info"></i><span>{{ k }}: <strong>{{ v }}</strong></span></div>
+          {% endfor %}
+        {% endif %}
+      </div>
+      {% if user.role == 'PATIENT' %}
+        <div style="margin-top:16px;">
+          <a href="{{ url_for('patient_profile') }}" class="btn btn-outline btn-sm"><i data-lucide="edit-3"></i>Edit Contact Details</a>
+        </div>
+      {% elif user.role == 'DOCTOR' %}
+        <div style="margin-top:16px;">
+          <a href="{{ url_for('doctor_hours') }}" class="btn btn-outline btn-sm"><i data-lucide="clock"></i>Manage Working Hours</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i data-lucide="lock-keyhole"></i>Change Password</h3>
+    </div>
+    <div class="card-body">
+      <form method="post" action="{{ url_for('account_password') }}" class="form-grid">
+        {{ csrf() }}
+        <div class="form-group full">
+          <label class="form-label" for="pwCurrent">Current Password <span class="req">*</span></label>
+          <div class="input-wrap">
+            <i data-lucide="lock" class="input-icon"></i>
+            <input id="pwCurrent" type="password" name="current" class="form-control has-icon has-toggle" required>
+            <button type="button" class="pw-toggle" data-pw-toggle aria-label="Show password"><i data-lucide="eye"></i></button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pwNew">New Password <span class="req">*</span></label>
+          <div class="input-wrap">
+            <i data-lucide="key" class="input-icon"></i>
+            <input id="pwNew" type="password" name="new" class="form-control has-icon has-toggle" required minlength="6" placeholder="Min. 6 characters">
+            <button type="button" class="pw-toggle" data-pw-toggle aria-label="Show password"><i data-lucide="eye"></i></button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pwConfirm">Confirm New Password <span class="req">*</span></label>
+          <div class="input-wrap">
+            <i data-lucide="check-check" class="input-icon"></i>
+            <input id="pwConfirm" type="password" name="confirm" class="form-control has-icon has-toggle" required minlength="6">
+            <button type="button" class="pw-toggle" data-pw-toggle aria-label="Show password"><i data-lucide="eye"></i></button>
+          </div>
+        </div>
+        <div class="form-group full" style="margin-top:6px;">
+          <button type="submit" class="btn btn-primary"><i data-lucide="save"></i>Update Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

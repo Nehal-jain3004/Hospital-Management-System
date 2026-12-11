@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import appt_table %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Consultation Schedule</h1>
+    <p>Mark consultations completed on or after the visit date, or withdraw an upcoming confirmed visit with a reason.</p>
+  </div>
+  <div class="page-actions">
+    <div class="view-tabs">
+      <button type="button" class="view-tab active" data-sched-view="list"><i data-lucide="list"></i>List View</button>
+      <button type="button" class="view-tab" data-sched-view="calendar"><i data-lucide="calendar"></i>Calendar View</button>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:18px;">
+  <div class="card-body" style="padding:14px 20px;">
+    <form method="get" class="filter-bar">
+      <div class="form-group" style="min-width:200px;">
+        <label class="form-label" for="whenSelect">Time Horizon</label>
+        <select id="whenSelect" name="when" class="form-control">
+          {% for k, l in [('upcoming', 'Upcoming'), ('today', 'Today'), ('past', 'Past Visits'), ('all', 'All Recorded')] %}
+            <option value="{{ k }}" {{ 'selected' if k == when }}>{{ l }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary"><i data-lucide="filter"></i>Apply Filter</button>
+    </form>
+  </div>
+</div>
+
+<div class="card" id="schedListPanel">
+  <div class="card-body p-0">
+    {{ appt_table(rows, 'doctor_sched', empty_msg='No appointments match this schedule filter.', paginate=True) }}
+  </div>
+</div>
+
+<div class="card" id="schedCalPanel" style="display:none;">
+  <div class="card-body">
+    <div id="doctorCalendarMount"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const docEvents = {{ all_events|tojson }};
+  let calRendered = false;
+  document.querySelectorAll('[data-sched-view]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-sched-view]').forEach(b => b.classList.toggle('active', b === btn));
+      const mode = btn.dataset.schedView;
+      document.getElementById('schedListPanel').style.display = mode === 'list' ? '' : 'none';
+      document.getElementById('schedCalPanel').style.display = mode === 'calendar' ? '' : 'none';
+      if (mode === 'calendar' && !calRendered) {
+        renderApptCalendar('doctorCalendarMount', docEvents);
+        calRendered = true;
+      }
+    });
+  });
+</script>
+{% endblock %}

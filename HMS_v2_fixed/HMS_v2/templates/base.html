@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title or 'Portal' }} · CityCare Hospital HMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<div class="app-shell">
+  <!-- Collapsible Sidebar -->
+  <aside class="sidebar" aria-label="Primary navigation">
+    <div class="sidebar-brand">
+      <div class="brand-mark">
+        <i data-lucide="activity"></i>
+      </div>
+      <div class="brand-text">
+        <span class="brand-name">CityCare HMS</span>
+        <span class="brand-sub">Multi-Speciality ERP</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      {% for section, items in nav_sections %}
+        {% if section %}
+          <div class="sidebar-section">{{ section }}</div>
+        {% endif %}
+        {% for label, ep, icon in items %}
+          <a href="{{ url_for(ep) }}" class="nav-item {{ 'active' if request.endpoint == ep or (ep == 'staff_patients' and request.endpoint == 'staff_patient') or (ep == 'doctor_patients' and request.endpoint == 'doctor_patient') or (ep == 'staff_bills' and request.endpoint == 'staff_invoice') }}">
+            <i data-lucide="{{ icon }}"></i>
+            <span class="nav-label">{{ label }}</span>
+            {% if counts.get(ep) %}
+              <span class="nav-badge">{{ counts[ep] }}</span>
+            {% endif %}
+          </a>
+        {% endfor %}
+      {% endfor %}
+    </nav>
+
+    {% if user %}
+    <div class="sidebar-footer">
+      <a href="{{ url_for('settings_page') }}" class="nav-item {{ 'active' if request.endpoint in ('settings_page', 'account_password') }}">
+        <i data-lucide="settings"></i>
+        <span class="nav-label">Settings</span>
+      </a>
+      <form method="post" action="{{ url_for('logout') }}" style="margin:0;">
+        {{ csrf() }}
+        <button type="submit" class="nav-item no-loader" style="color:#FCA5A5;">
+          <i data-lucide="log-out"></i>
+          <span class="nav-label">Logout</span>
+        </button>
+      </form>
+    </div>
+    {% endif %}
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="main-wrapper">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="icon-btn mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation">
+          <i data-lucide="menu"></i>
+        </button>
+        <button type="button" class="icon-btn desktop-collapse-btn" id="sidebarCollapseBtn" aria-label="Toggle sidebar">
+          <i data-lucide="panel-left"></i>
+        </button>
+        <div>
+          <h2 class="topbar-title">{{ title or 'Dashboard' }}</h2>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="date-pill">
+          <i data-lucide="calendar" style="width:14px;height:14px;color:var(--blue);"></i>
+          <span>{{ today_label }}</span>
+        </div>
+
+        {% if user %}
+        <!-- Notifications Dropdown -->
+        <div class="dropdown">
+          <button type="button" class="icon-btn" data-dropdown-trigger aria-label="Notifications">
+            <i data-lucide="bell"></i>
+            {% if notifications|length > 0 %}
+              <span class="notif-dot">{{ notifications|length }}</span>
+            {% endif %}
+          </button>
+          <div class="dropdown-menu" style="min-width:300px;">
+            <div class="dropdown-header">
+              <strong>Notifications</strong>
+              <span>{{ notifications|length }} active alert{{ '' if notifications|length == 1 else 's' }}</span>
+            </div>
+            {% if notifications %}
+              {% for n in notifications %}
+                <a href="{{ n.url }}" class="dropdown-item" style="align-items:flex-start;">
+                  <i data-lucide="{{ n.icon }}" style="margin-top:2px;color:var(--blue);"></i>
+                  <div>
+                    <div style="font-weight:600;color:var(--text);font-size:12.5px;">{{ n.title }}</div>
+                    <div style="font-size:11.5px;color:var(--text-muted);">{{ n.sub }}</div>
+                  </div>
+                </a>
+              {% endfor %}
+            {% else %}
+              <div style="padding:14px 12px;text-align:center;color:var(--text-muted);font-size:12.5px;">
+                All caught up — no pending alerts.
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Profile Dropdown -->
+        <div class="dropdown">
+          <button type="button" class="profile-trigger" data-dropdown-trigger>
+            <span class="avatar">{{ user.initials }}</span>
+            <span class="profile-meta">
+              <span class="profile-name">{{ user.name }}</span>
+              <span class="profile-role">{{ user.role }}</span>
+            </span>
+            <i data-lucide="chevron-down" style="width:14px;height:14px;color:var(--text-muted);"></i>
+          </button>
+          <div class="dropdown-menu">
+            <div class="dropdown-header">
+              <strong>{{ user.name }}</strong>
+              <span>@{{ user.username }} · {{ user.role }}</span>
+            </div>
+            {% if user.role == 'PATIENT' %}
+              <a href="{{ url_for('patient_profile') }}" class="dropdown-item"><i data-lucide="user"></i>My Profile</a>
+            {% elif user.role == 'DOCTOR' %}
+              <a href="{{ url_for('doctor_hours') }}" class="dropdown-item"><i data-lucide="stethoscope"></i>Doctor Profile &amp; Hours</a>
+            {% endif %}
+            <a href="{{ url_for('settings_page') }}" class="dropdown-item"><i data-lucide="settings"></i>Settings &amp; Password</a>
+            <form method="post" action="{{ url_for('logout') }}" style="margin:0;">
+              {{ csrf() }}
+              <button type="submit" class="dropdown-item danger no-loader"><i data-lucide="log-out"></i>Sign Out</button>
+            </form>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </header>
+
+    <main class="page-content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<!-- Toast Notification Stack -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="toast-stack" id="toastStack">
+    {% for c, m in messages %}
+      <div class="toast toast-{{ 'ok' if c == 'ok' else ('err' if c == 'err' else 'info') }}">
+        <i data-lucide="{{ 'check-circle-2' if c == 'ok' else ('alert-circle' if c == 'err' else 'info') }}" class="toast-icon"></i>
+        <div class="toast-body">{{ m }}</div>
+        <button type="button" class="toast-close" aria-label="Dismiss"><i data-lucide="x" style="width:15px;height:15px;"></i></button>
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+<!-- Confirmation Modal -->
+<div class="modal-backdrop" id="confirmModal">
+  <div class="modal-dialog" style="max-width:440px;">
+    <div class="modal-head">
+      <h3 id="confirmModalTitle">Confirm Action</h3>
+      <button type="button" class="icon-btn" id="confirmModalClose" style="width:30px;height:30px;"><i data-lucide="x"></i></button>
+    </div>
+    <div class="modal-body">
+      <p id="confirmModalMsg" style="margin:0;color:var(--text-secondary);font-size:14px;"></p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-outline" id="confirmModalCancel">Cancel</button>
+      <button type="button" class="btn btn-danger" id="confirmModalOk">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Doctor Reason Modal (Reject / Withdraw) -->
+<div class="modal-backdrop" id="reasonModal">
+  <div class="modal-dialog" style="max-width:470px;">
+    <form method="post" id="reasonModalForm">
+      {{ csrf() }}
+      <div class="modal-head">
+        <h3 id="reasonModalTitle">Provide Reason</h3>
+        <button type="button" class="icon-btn" id="reasonModalClose" style="width:30px;height:30px;"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <p id="reasonModalSub" style="margin:0 0 14px;color:var(--text-secondary);font-size:13.5px;"></p>
+        <div class="form-group">
+          <label class="form-label" for="reasonModalNote">Reason / Note to Patient <span class="req">*</span></label>
+          <input type="text" name="note" id="reasonModalNote" class="form-control" required maxlength="200" placeholder="Enter clinical or scheduling reason...">
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline" id="reasonModalCancel">Cancel</button>
+        <button type="submit" class="btn btn-danger" id="reasonModalSubmit">Submit</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

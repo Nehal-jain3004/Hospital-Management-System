@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import badge, appt_table, empty_state %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Medical Records &amp; Billing</h1>
+    <p>Review your hospital admissions, consultation history, and itemized invoices.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('patient_book') }}" class="btn btn-primary"><i data-lucide="calendar-plus"></i>Book Consultation</a>
+  </div>
+</div>
+
+<!-- Billing & Invoices -->
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header">
+    <h3 class="card-title"><i data-lucide="receipt"></i>Billing &amp; Payment History</h3>
+    <span class="pill-tag">{{ bills|length }} invoice{{ '' if bills|length == 1 else 's' }}</span>
+  </div>
+  <div class="card-body p-0">
+    {% if bills %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Bill #</th>
+            <th>Bill Date</th>
+            <th>Room Charges</th>
+            <th>Doctor Fee</th>
+            <th>Medicines</th>
+            <th>Total Amount</th>
+            <th>Status</th>
+            <th style="text-align:right;">Invoice</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in bills %}
+          <tr>
+            <td><span class="pill-tag">#{{ b.bill_id }}</span></td>
+            <td>{{ b.bill_date }}</td>
+            <td>&#8377;{{ "%.2f"|format(b.room_charges|float) }}</td>
+            <td>&#8377;{{ "%.2f"|format(b.doctor_fee|float) }}</td>
+            <td>&#8377;{{ "%.2f"|format(b.medicine_charges|float) }}</td>
+            <td><strong style="color:var(--navy);">&#8377;{{ "%.2f"|format(b.total_amount|float) }}</strong></td>
+            <td>{{ badge(b.status) }}</td>
+            <td style="text-align:right;">
+              <a href="{{ url_for('patient_invoice', bill_id=b.bill_id) }}" class="btn btn-outline btn-sm">
+                <i data-lucide="printer"></i>View / Print
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      {{ empty_state('receipt', 'No hospital bills yet', 'Bills appear here after an inpatient hospital stay is discharged.') }}
+    {% endif %}
+  </div>
+</div>
+
+<!-- Hospital Stays -->
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header">
+    <h3 class="card-title"><i data-lucide="bed-double"></i>Inpatient Hospital Stays</h3>
+  </div>
+  <div class="card-body p-0">
+    {% if adm %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Admit Date</th>
+            <th>Discharge Date</th>
+            <th>Room</th>
+            <th>Attending Doctor</th>
+            <th>Diagnosis</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in adm %}
+          <tr>
+            <td>{{ a.admit_date }}</td>
+            <td>{{ a.discharge_date }}</td>
+            <td><strong>{{ a.room_no }}</strong> <span class="pill-tag">{{ a.room_type }}</span></td>
+            <td>{{ a.doctor }}</td>
+            <td>{{ a.diagnosis }}</td>
+            <td>{{ badge('Occupied' if a.discharge_date == '-' else 'Completed') }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      {{ empty_state('bed-double', 'No inpatient stays recorded', 'Your inpatient admissions and discharge summaries will appear here.') }}
+    {% endif %}
+  </div>
+</div>
+
+<!-- Completed Consultations -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title"><i data-lucide="stethoscope"></i>Completed Outpatient Consultations</h3>
+  </div>
+  <div class="card-body p-0">
+    {{ appt_table(visits, 'patient', empty_msg='No completed visits yet.') }}
+  </div>
+</div>
+{% endblock %}

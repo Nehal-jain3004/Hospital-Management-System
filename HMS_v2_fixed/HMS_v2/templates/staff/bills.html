@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import badge, empty_state %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Billing &amp; Invoices</h1>
+    <p>Manage inpatient invoices generated upon discharge, collect payments, and print receipts.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('staff_payments') }}" class="btn btn-outline"><i data-lucide="credit-card"></i>Payment Ledger</a>
+    <a href="{{ url_for('staff_admissions') }}" class="btn btn-primary"><i data-lucide="receipt"></i>Discharge &amp; Bill</a>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Total Invoices</div>
+      <div class="kpi-value">{{ summary.count }}</div>
+    </div>
+    <div class="kpi-icon kpi-navy"><i data-lucide="file-text"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Total Billed</div>
+      <div class="kpi-value">&#8377;{{ "%.0f"|format(summary.total_billed|float) }}</div>
+    </div>
+    <div class="kpi-icon kpi-blue"><i data-lucide="indian-rupee"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Collected Revenue</div>
+      <div class="kpi-value">&#8377;{{ "%.0f"|format(summary.collected|float) }}</div>
+    </div>
+    <div class="kpi-icon kpi-green"><i data-lucide="check-circle-2"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Pending Receivables</div>
+      <div class="kpi-value">&#8377;{{ "%.0f"|format(summary.pending|float) }}</div>
+    </div>
+    <div class="kpi-icon {{ 'kpi-red' if summary.pending > 0 else 'kpi-teal' }}"><i data-lucide="clock"></i></div>
+  </div>
+</div>
+
+{% if rows %}
+<div class="card" data-paginate-table data-per-page="12">
+  <div class="table-toolbar">
+    <div class="input-wrap" style="min-width:250px;max-width:340px;flex:1;">
+      <i data-lucide="search" class="input-icon"></i>
+      <input type="text" class="form-control has-icon" data-table-search placeholder="Search by patient name, bill ID, status...">
+    </div>
+    <span class="pill-tag">{{ rows|length }} bills</span>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Bill #</th>
+          <th>Patient</th>
+          <th>Room Charges</th>
+          <th>Doctor Fee</th>
+          <th>Medicines</th>
+          <th>Total Amount</th>
+          <th>Status</th>
+          <th>Bill Date</th>
+          <th style="text-align:right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td><span class="pill-tag">#{{ r.bill_id }}</span></td>
+          <td><strong>{{ r.patient }}</strong></td>
+          <td>&#8377;{{ "%.2f"|format(r.room_charges|float) }}</td>
+          <td>&#8377;{{ "%.2f"|format(r.doctor_fee|float) }}</td>
+          <td>&#8377;{{ "%.2f"|format(r.medicine_charges|float) }}</td>
+          <td><strong style="color:var(--navy);">&#8377;{{ "%.2f"|format(r.total_amount|float) }}</strong></td>
+          <td>{{ badge(r.status) }}</td>
+          <td>{{ r.bill_date }}</td>
+          <td style="text-align:right;white-space:nowrap;">
+            <a href="{{ url_for('staff_invoice', bill_id=r.bill_id) }}" class="btn btn-outline btn-sm">
+              <i data-lucide="printer"></i>Invoice
+            </a>
+            {% if r.status == 'Unpaid' %}
+            <form method="post" style="display:inline;" action="{{ url_for('staff_bill_pay', bill_id=r.bill_id) }}"
+                  data-confirm="Mark Bill #{{ r.bill_id }} (₹{{ '%.2f'|format(r.total_amount|float) }}) as Paid?"
+                  data-confirm-title="Record Payment" data-confirm-btn="Mark as Paid" data-confirm-class="btn-success">
+              {{ csrf() }}
+              <button class="btn btn-success btn-sm"><i data-lucide="check"></i>Mark Paid</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="pagination-bar">
+    <span data-page-info></span>
+    <div class="page-btns" data-page-btns></div>
+  </div>
+</div>
+{% else %}
+<div class="card"><div class="card-body">{{ empty_state('receipt', 'No bills generated yet', 'Bills are automatically created when an admitted patient is discharged.', url_for('staff_admissions'), 'Go to Admissions') }}</div></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import badge, empty_state %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Payments &amp; Revenue Ledger</h1>
+    <p>Track settled payments, pending dues, and collection efficiency across hospital invoices.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('staff_bills') }}" class="btn btn-outline"><i data-lucide="file-text"></i>All Invoices</a>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Collected Payments</div>
+      <div class="kpi-value">{{ paid_count }}</div>
+      <div class="kpi-sub">Settled invoices</div>
+    </div>
+    <div class="kpi-icon kpi-green"><i data-lucide="check-circle-2"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Total Collected</div>
+      <div class="kpi-value">&#8377;{{ "%.0f"|format(summary.collected|float) }}</div>
+      <div class="kpi-sub">Verified revenue</div>
+    </div>
+    <div class="kpi-icon kpi-teal"><i data-lucide="wallet"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Pending Payments</div>
+      <div class="kpi-value">{{ unpaid_count }}</div>
+      <div class="kpi-sub">&#8377;{{ "%.0f"|format(summary.pending|float) }} due</div>
+    </div>
+    <div class="kpi-icon {{ 'kpi-red' if unpaid_count > 0 else 'kpi-blue' }}"><i data-lucide="alert-circle"></i></div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:18px;">
+  <div class="card-body" style="padding:14px 20px;display:flex;gap:8px;flex-wrap:wrap;">
+    <a href="{{ url_for('staff_payments') }}" class="btn btn-sm {{ 'btn-primary' if not filter_status else 'btn-outline' }}">All Transactions</a>
+    <a href="{{ url_for('staff_payments', status='Paid') }}" class="btn btn-sm {{ 'btn-primary' if filter_status == 'Paid' else 'btn-outline' }}">Paid</a>
+    <a href="{{ url_for('staff_payments', status='Unpaid') }}" class="btn btn-sm {{ 'btn-primary' if filter_status == 'Unpaid' else 'btn-outline' }}">Unpaid</a>
+  </div>
+</div>
+
+{% if rows %}
+<div class="card" data-paginate-table data-per-page="12">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Receipt / Bill #</th>
+          <th>Patient</th>
+          <th>Billing Date</th>
+          <th>Breakdown (Room / Doc / Med)</th>
+          <th>Total Amount</th>
+          <th>Payment Status</th>
+          <th style="text-align:right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td><span class="pill-tag">INV-{{ "%04d"|format(r.bill_id) }}</span></td>
+          <td><strong>{{ r.patient }}</strong></td>
+          <td>{{ r.bill_date }}</td>
+          <td style="font-size:12.5px;color:var(--text-secondary);">
+            &#8377;{{ "%.0f"|format(r.room_charges|float) }} / &#8377;{{ "%.0f"|format(r.doctor_fee|float) }} / &#8377;{{ "%.0f"|format(r.medicine_charges|float) }}
+          </td>
+          <td><strong style="color:var(--navy);">&#8377;{{ "%.2f"|format(r.total_amount|float) }}</strong></td>
+          <td>{{ badge(r.status) }}</td>
+          <td style="text-align:right;white-space:nowrap;">
+            <a href="{{ url_for('staff_invoice', bill_id=r.bill_id) }}" class="btn btn-outline btn-sm"><i data-lucide="printer"></i>Receipt</a>
+            {% if r.status == 'Unpaid' %}
+            <form method="post" style="display:inline;" action="{{ url_for('staff_bill_pay', bill_id=r.bill_id) }}"
+                  data-confirm="Confirm payment receipt for Bill #{{ r.bill_id }}?"
+                  data-confirm-title="Confirm Payment" data-confirm-btn="Mark Paid" data-confirm-class="btn-success">
+              {{ csrf() }}
+              <button class="btn btn-success btn-sm"><i data-lucide="check"></i>Collect</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="pagination-bar">
+    <span data-page-info></span>
+    <div class="page-btns" data-page-btns></div>
+  </div>
+</div>
+{% else %}
+<div class="card"><div class="card-body">{{ empty_state('credit-card', 'No payment records', 'No invoices match the selected payment filter.') }}</div></div>
+{% endif %}
+{% endblock %}

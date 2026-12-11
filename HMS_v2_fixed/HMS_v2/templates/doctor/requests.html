@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import appt_table %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Appointment Requests</h1>
+    <p>Approve requests to confirm slots, or reject with a reason (the patient is notified and the slot reopens).</p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('doctor_schedule') }}" class="btn btn-outline"><i data-lucide="calendar"></i>My Schedule</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body p-0">
+    {{ appt_table(rows, 'doctor_req', empty_msg='All appointment requests have been reviewed.', paginate=True) }}
+  </div>
+</div>
+{% endblock %}

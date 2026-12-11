@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import appt_table, badge, empty_state %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Hospital Operations Dashboard</h1>
+    <p>Real-time overview of patient intake, clinical scheduling, inpatient occupancy, and billing.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('staff_book') }}" class="btn btn-primary"><i data-lucide="calendar-plus"></i>Book Appointment</a>
+    <a href="{{ url_for('staff_patients') }}" class="btn btn-outline"><i data-lucide="user-plus"></i>Register Patient</a>
+  </div>
+</div>
+
+<!-- 6 Core KPI Cards -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Total Patients</div>
+      <div class="kpi-value">{{ stats.patients }}</div>
+      <div class="kpi-sub">Registered directory</div>
+    </div>
+    <div class="kpi-icon kpi-navy"><i data-lucide="users"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Active Doctors</div>
+      <div class="kpi-value">{{ stats.doctors }}</div>
+      <div class="kpi-sub">Of {{ stats.total_doctors }} total physicians</div>
+    </div>
+    <div class="kpi-icon kpi-blue"><i data-lucide="stethoscope"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Today's Appointments</div>
+      <div class="kpi-value">{{ stats.today_appts }}</div>
+      <div class="kpi-sub">{{ stats.pending_appts }} pending approval</div>
+    </div>
+    <div class="kpi-icon kpi-teal"><i data-lucide="calendar-clock"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Available Beds</div>
+      <div class="kpi-value">{{ stats.avail_rooms }}</div>
+      <div class="kpi-sub">Of {{ stats.total_rooms }} hospital rooms</div>
+    </div>
+    <div class="kpi-icon kpi-green"><i data-lucide="bed"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Admitted Patients</div>
+      <div class="kpi-value">{{ stats.admitted }}</div>
+      <div class="kpi-sub">Current active in-patients</div>
+    </div>
+    <div class="kpi-icon kpi-amber"><i data-lucide="bed-double"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Pending Bills</div>
+      <div class="kpi-value">{{ stats.unpaid_bills }}</div>
+      <div class="kpi-sub">&#8377;{{ "%.0f"|format(stats.unpaid_amount|float) }} outstanding</div>
+    </div>
+    <div class="kpi-icon {{ 'kpi-red' if stats.unpaid_bills > 0 else 'kpi-green' }}"><i data-lucide="receipt"></i></div>
+  </div>
+</div>
+
+<!-- Analytics Charts Row -->
+<div class="grid-12">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i data-lucide="trending-up"></i>Appointment Volume &amp; Status Trends</h3>
+      <a href="{{ url_for('staff_reports') }}" class="btn btn-outline btn-sm">Full Analytics</a>
+    </div>
+    <div class="card-body">
+      <div class="chart-box">
+        <canvas id="apptTrendChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i data-lucide="pie-chart"></i>Department Patient Distribution</h3>
+    </div>
+    <div class="card-body">
+      <div class="chart-box">
+        <canvas id="deptDistChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bed Availability & Recent Registrations -->
+<div class="grid-21">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i data-lucide="bed-double"></i>Bed Availability Overview</h3>
+      <a href="{{ url_for('staff_rooms') }}" class="btn btn-outline btn-sm">Manage Rooms</a>
+    </div>
+    <div class="card-body">
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        {% for r in rooms %}
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--surface-alt);">
+          <div>
+            <strong style="color:var(--navy);">Room {{ r.room_no }}</strong>
+            <span class="pill-tag" style="margin-left:6px;">{{ r.room_type }}</span>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">&#8377;{{ "%.0f"|format(r.daily_charge|float) }} / day</div>
+          </div>
+          {{ badge(r.status) }}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i data-lucide="user-check"></i>Recent Patient Registrations</h3>
+      <a href="{{ url_for('staff_patients') }}" class="btn btn-outline btn-sm">Directory</a>
+    </div>
+    <div class="card-body p-0">
+      {% if recent_patients %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>PID</th>
+              <th>Patient Name</th>
+              <th>Gender / Age</th>
+              <th>Contact</th>
+              <th style="text-align:right;">Profile</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in recent_patients %}
+            <tr>
+              <td><span class="pill-tag">#{{ p.patient_id }}</span></td>
+              <td><strong>{{ p.name }}</strong></td>
+              <td>{{ p.gender }} · {{ p.age }} yrs</td>
+              <td>{{ p.phone }}</td>
+              <td style="text-align:right;">
+                <a href="{{ url_for('staff_patient', pid=p.patient_id) }}" class="btn btn-outline btn-sm">Open</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        {{ empty_state('users', 'No patients yet', 'Register a patient to get started.') }}
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Today's & Recent Appointments -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title"><i data-lucide="calendar-days"></i>Today's &amp; Recent Appointments</h3>
+    <a href="{{ url_for('staff_appts') }}" class="btn btn-outline btn-sm">All Appointments</a>
+  </div>
+  <div class="card-body p-0">
+    {{ appt_table(today, 'staff', empty_msg='No appointments scheduled for today.') }}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const trendData = {{ chart_trends|tojson }};
+  const deptData = {{ chart_depts|tojson }};
+
+  const trendCtx = document.getElementById('apptTrendChart');
+  if (trendCtx) {
+    new Chart(trendCtx, {
+      type: 'bar',
+      data: {
+        labels: trendData.labels,
+        datasets: [{
+          label: 'Appointments',
+          data: trendData.counts,
+          backgroundColor: '#2878B5',
+          borderRadius: 6,
+          maxBarThickness: 38
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, ticks: { precision: 0 } },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  const deptCtx = document.getElementById('deptDistChart');
+  if (deptCtx) {
+    new Chart(deptCtx, {
+      type: 'doughnut',
+      data: {
+        labels: deptData.labels,
+        datasets: [{
+          data: deptData.counts,
+          backgroundColor: ['#163A5F', '#2878B5', '#20B2AA', '#F59E0B', '#10B981'],
+          borderWidth: 2,
+          borderColor: '#ffffff'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '64%',
+        plugins: {
+          legend: { position: 'bottom', labels: { boxWidth: 12, padding: 14 } }
+        }
+      }
+    });
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "auth/base_auth.html" %}
+{% block auth_content %}
+<div class="auth-card">
+  <div style="margin-bottom:20px;">
+    <h2 style="margin:0 0 6px;font-size:22px;color:var(--navy);">Select Your Portal</h2>
+    <p style="margin:0;color:var(--text-muted);font-size:13.5px;">Sign in to your dedicated workspace or create a patient account.</p>
+  </div>
+
+  <div class="portal-cards">
+    <a href="{{ url_for('login', role='patient') }}" class="portal-link">
+      <div class="portal-link-icon kpi-teal">
+        <i data-lucide="user-heart" style="width:22px;height:22px;"></i>
+      </div>
+      <div style="flex:1;">
+        <div style="font-weight:700;color:var(--navy);font-size:15px;">Patient Portal</div>
+        <div style="font-size:12.5px;color:var(--text-muted);">Book 10-minute slots, track visit status, view records &amp; bills</div>
+      </div>
+      <i data-lucide="chevron-right" style="width:18px;height:18px;color:var(--text-muted);"></i>
+    </a>
+
+    <a href="{{ url_for('login', role='doctor') }}" class="portal-link">
+      <div class="portal-link-icon kpi-blue">
+        <i data-lucide="stethoscope" style="width:22px;height:22px;"></i>
+      </div>
+      <div style="flex:1;">
+        <div style="font-weight:700;color:var(--navy);font-size:15px;">Doctor Portal</div>
+        <div style="font-size:12.5px;color:var(--text-muted);">Review requests, manage consultation schedule &amp; in-patients</div>
+      </div>
+      <i data-lucide="chevron-right" style="width:18px;height:18px;color:var(--text-muted);"></i>
+    </a>
+
+    <a href="{{ url_for('login', role='staff') }}" class="portal-link">
+      <div class="portal-link-icon kpi-navy">
+        <i data-lucide="building-2" style="width:22px;height:22px;"></i>
+      </div>
+      <div style="flex:1;">
+        <div style="font-weight:700;color:var(--navy);font-size:15px;">Admin &amp; Staff Portal</div>
+        <div style="font-size:12.5px;color:var(--text-muted);">Front desk, admissions, bed allocation, billing &amp; analytics</div>
+      </div>
+      <i data-lucide="chevron-right" style="width:18px;height:18px;color:var(--text-muted);"></i>
+    </a>
+  </div>
+
+  <div style="text-align:center;padding-top:14px;border-top:1px solid var(--border);font-size:13px;color:var(--text-muted);">
+    New to CityCare Hospital?
+    <a href="{{ url_for('register') }}" style="font-weight:600;margin-left:4px;">Register an account</a>
+  </div>
+</div>
+{% endblock %}

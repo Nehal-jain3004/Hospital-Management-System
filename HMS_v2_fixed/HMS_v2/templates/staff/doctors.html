@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import badge, empty_state %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Medical Staff &amp; Doctors</h1>
+    <p>Manage hospital physicians, department assignments, shift schedules, and portal access.</p>
+  </div>
+  <div class="page-actions">
+    <button type="button" class="btn btn-primary" data-modal-open="addDoctorModal">
+      <i data-lucide="user-plus"></i>Register Doctor
+    </button>
+  </div>
+</div>
+
+{% if rows %}
+<div class="card" data-paginate-table data-per-page="12">
+  <div class="table-toolbar">
+    <div class="input-wrap" style="min-width:250px;max-width:340px;flex:1;">
+      <i data-lucide="search" class="input-icon"></i>
+      <input type="text" class="form-control has-icon" data-table-search placeholder="Filter doctors by name, department, specialization...">
+    </div>
+    <span class="pill-tag">{{ rows|length }} physicians</span>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Physician</th>
+          <th>Department</th>
+          <th>Specialization</th>
+          <th>Phone</th>
+          <th>Shift Hours</th>
+          <th>Status</th>
+          <th style="text-align:right;">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td><span class="pill-tag">#{{ r.doctor_id }}</span></td>
+          <td><strong>{{ r.name }}</strong></td>
+          <td>{{ r.department }}</td>
+          <td>{{ r.specialization }}</td>
+          <td>{{ r.phone }}</td>
+          <td><span class="pill-tag">{{ r.working_hours }}</span></td>
+          <td>{{ badge('Active' if r.is_active else 'Inactive') }}</td>
+          <td style="text-align:right;">
+            <form method="post" style="display:inline;" action="{{ url_for('staff_doctor_toggle', did=r.doctor_id) }}"
+                  data-confirm="{{ 'Deactivate ' + r.name + '? Inactive doctors cannot log in or accept new bookings.' if r.is_active else 'Reactivate ' + r.name + ' for portal login and bookings?' }}"
+                  data-confirm-title="Update Doctor Status"
+                  data-confirm-btn="{{ 'Deactivate' if r.is_active else 'Activate' }}"
+                  data-confirm-class="{{ 'btn-danger' if r.is_active else 'btn-success' }}">
+              {{ csrf() }}
+              <button class="btn btn-sm {{ 'btn-outline-danger' if r.is_active else 'btn-outline-success' }}">
+                <i data-lucide="{{ 'user-x' if r.is_active else 'user-check' }}"></i>
+                {{ 'Deactivate' if r.is_active else 'Activate' }}
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="pagination-bar">
+    <span data-page-info></span>
+    <div class="page-btns" data-page-btns></div>
+  </div>
+</div>
+{% else %}
+<div class="card"><div class="card-body">{{ empty_state('stethoscope', 'No doctors registered', 'Add your first hospital physician to begin scheduling.') }}</div></div>
+{% endif %}
+
+<!-- Register Doctor Modal -->
+<div class="modal-backdrop" id="addDoctorModal">
+  <div class="modal-dialog modal-lg">
+    <form method="post" action="{{ url_for('staff_doctors') }}">
+      {{ csrf() }}
+      <div class="modal-head">
+        <h3>Register New Doctor</h3>
+        <button type="button" class="icon-btn" data-modal-close style="width:30px;height:30px;"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Doctor Name <span class="req">*</span></label>
+            <input name="name" class="form-control" required maxlength="100" placeholder="Dr. Full Name">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Department <span class="req">*</span></label>
+            <select name="dept_id" class="form-control" required>
+              {% for d in depts %}
+                <option value="{{ d.dept_id }}">{{ d.dept_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Specialization <span class="req">*</span></label>
+            <input name="specialization" class="form-control" required maxlength="80" placeholder="e.g. Cardiologist">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone</label>
+            <input name="phone" class="form-control" maxlength="15" placeholder="Contact number">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email <span class="req">*</span></label>
+            <input type="email" name="email" class="form-control" required placeholder="doctor@hms.edu">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Shift Start (10-min mark) <span class="req">*</span></label>
+            <input type="time" name="start" step="600" class="form-control" value="09:00" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Shift End (10-min mark) <span class="req">*</span></label>
+            <input type="time" name="end" step="600" class="form-control" value="17:00" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Portal Username <span class="req">*</span></label>
+            <input name="username" class="form-control" required placeholder="Login username">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Portal Password <span class="req">*</span></label>
+            <input type="password" name="password" class="form-control" required minlength="6" placeholder="Min. 6 characters">
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+        <button type="submit" class="btn btn-primary"><i data-lucide="user-plus"></i>Add Doctor</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

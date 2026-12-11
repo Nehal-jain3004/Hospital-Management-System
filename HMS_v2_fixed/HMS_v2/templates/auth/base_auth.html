@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title or 'Portal' }} · CityCare Hospital HMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+<div class="auth-page">
+  <section class="auth-hero">
+    <div class="auth-hero-brand">
+      <div class="brand-mark" style="width:42px;height:42px;">
+        <i data-lucide="activity"></i>
+      </div>
+      <div>
+        <div style="font-size:18px;font-weight:700;letter-spacing:-0.01em;">CityCare Hospital</div>
+        <div style="font-size:12px;color:#94A3B8;">Multi-Speciality Healthcare ERP</div>
+      </div>
+    </div>
+
+    <div class="auth-hero-content">
+      <div class="auth-hero-pill">
+        <i data-lucide="shield-check" style="width:14px;height:14px;"></i>
+        Role-Based Clinical &amp; Operations Platform
+      </div>
+      <h1>Integrated care coordination, from triage to discharge.</h1>
+      <p>Unified digital portal for patients, physicians, and hospital administration — backed by real-time slot scheduling, inpatient bed tracking, and automated billing.</p>
+
+      <div class="auth-features">
+        <div class="auth-feat">
+          <div class="auth-feat-icon"><i data-lucide="calendar-clock" style="width:17px;height:17px;"></i></div>
+          <div>
+            <strong>10-Minute Precision Scheduling</strong>
+            <span>Conflict-free doctor slots with instant approval workflows and audit trails.</span>
+          </div>
+        </div>
+        <div class="auth-feat">
+          <div class="auth-feat-icon"><i data-lucide="bed-double" style="width:17px;height:17px;"></i></div>
+          <div>
+            <strong>Live Ward &amp; Bed Management</strong>
+            <span>Real-time room occupancy across General, Private, and ICU wings.</span>
+          </div>
+        </div>
+        <div class="auth-feat">
+          <div class="auth-feat-icon"><i data-lucide="receipt" style="width:17px;height:17px;"></i></div>
+          <div>
+            <strong>Automated Discharge Billing</strong>
+            <span>Transparent room, consultation, and pharmacy invoices ready on discharge.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="auth-hero-foot">
+      CityCare Multi-Speciality Hospital · DBMS Clinical Portal v2
+    </div>
+  </section>
+
+  <section class="auth-panel">
+    {% block auth_content %}{% endblock %}
+  </section>
+</div>
+
+<!-- Toast Stack -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="toast-stack" id="toastStack">
+    {% for c, m in messages %}
+      <div class="toast toast-{{ 'ok' if c == 'ok' else ('err' if c == 'err' else 'info') }}">
+        <i data-lucide="{{ 'check-circle-2' if c == 'ok' else ('alert-circle' if c == 'err' else 'info') }}" class="toast-icon"></i>
+        <div class="toast-body">{{ m }}</div>
+        <button type="button" class="toast-close" aria-label="Dismiss"><i data-lucide="x" style="width:15px;height:15px;"></i></button>
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+<!-- Forgot Password Guidance Modal -->
+<div class="modal-backdrop" id="forgotPwModal">
+  <div class="modal-dialog" style="max-width:440px;">
+    <div class="modal-head">
+      <h3>Password Recovery</h3>
+      <button type="button" class="icon-btn" data-modal-close style="width:30px;height:30px;"><i data-lucide="x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="alert alert-info" style="margin-bottom:14px;">
+        <i data-lucide="info"></i>
+        <div>For patient privacy and hospital security, password resets are verified in person or by Hospital Administration.</div>
+      </div>
+      <p style="margin:0 0 10px;color:var(--text-secondary);font-size:13.5px;">
+        <strong>Patients:</strong> Please contact the CityCare Front Desk with your Patient ID or registered phone number.
+      </p>
+      <p style="margin:0;color:var(--text-secondary);font-size:13.5px;">
+        <strong>Doctors &amp; Staff:</strong> Contact the Hospital IT / Admin Desk to reset your portal credentials. Once logged in, you can update your password anytime under <em>Settings</em>.
+      </p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-primary" data-modal-close>Understood</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block auth_scripts %}{% endblock %}
+</body>
+</html>

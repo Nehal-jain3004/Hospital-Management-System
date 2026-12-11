@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import appt_table, badge %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>My Appointments</h1>
+    <p>Track approval status, review doctor notes, and manage upcoming visits.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('patient_book') }}" class="btn btn-primary"><i data-lucide="calendar-plus"></i>Book New Slot</a>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:18px;">
+  <div class="card-body" style="padding:14px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <a href="{{ url_for('patient_appts') }}" class="btn btn-sm {{ 'btn-primary' if not status_filter else 'btn-outline' }}">All ({{ counts_map.all }})</a>
+      <a href="{{ url_for('patient_appts', status='PENDING') }}" class="btn btn-sm {{ 'btn-primary' if status_filter == 'PENDING' else 'btn-outline' }}">Pending ({{ counts_map.PENDING }})</a>
+      <a href="{{ url_for('patient_appts', status='APPROVED') }}" class="btn btn-sm {{ 'btn-primary' if status_filter == 'APPROVED' else 'btn-outline' }}">Confirmed ({{ counts_map.APPROVED }})</a>
+      <a href="{{ url_for('patient_appts', status='COMPLETED') }}" class="btn btn-sm {{ 'btn-primary' if status_filter == 'COMPLETED' else 'btn-outline' }}">Completed ({{ counts_map.COMPLETED }})</a>
+    </div>
+    <div style="font-size:12px;color:var(--text-muted);">
+      {{ badge('PENDING') }} Awaiting doctor · {{ badge('APPROVED') }} Confirmed · {{ badge('REJECTED') }} / {{ badge('WITHDRAWN') }} Declined
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body p-0">
+    {{ appt_table(rows, 'patient', empty_msg='No appointments found for this filter.', paginate=True) }}
+  </div>
+</div>
+{% endblock %}

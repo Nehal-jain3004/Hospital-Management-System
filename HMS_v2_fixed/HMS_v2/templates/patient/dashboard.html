@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import badge, appt_table, empty_state %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Welcome back, {{ name }}</h1>
+    <p>Manage your appointments, medical history, and hospital billing from one place.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('patient_book') }}" class="btn btn-primary"><i data-lucide="calendar-plus"></i>Book Appointment</a>
+    <a href="{{ url_for('patient_records') }}" class="btn btn-outline"><i data-lucide="file-text"></i>View Records</a>
+  </div>
+</div>
+
+{% if adm %}
+<div class="alert alert-info">
+  <i data-lucide="bed-double"></i>
+  <div>
+    <strong>Active Inpatient Admission:</strong> You are currently admitted in Room <strong>{{ adm.room_no }}</strong> ({{ adm.room_type }}) under <strong>{{ adm.doctor }}</strong> since {{ adm.admit_date }}.
+    {% if adm.diagnosis and adm.diagnosis != '-' %} Diagnosis: {{ adm.diagnosis }}.{% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Awaiting Approval</div>
+      <div class="kpi-value">{{ pending }}</div>
+      <div class="kpi-sub">Pending doctor review</div>
+    </div>
+    <div class="kpi-icon kpi-amber"><i data-lucide="clock"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Confirmed Visits</div>
+      <div class="kpi-value">{{ approved }}</div>
+      <div class="kpi-sub">Approved appointments</div>
+    </div>
+    <div class="kpi-icon kpi-green"><i data-lucide="calendar-check"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Completed Visits</div>
+      <div class="kpi-value">{{ done }}</div>
+      <div class="kpi-sub">Past consultations</div>
+    </div>
+    <div class="kpi-icon kpi-blue"><i data-lucide="check-circle-2"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">Unpaid Bills</div>
+      <div class="kpi-value">{{ unpaid }}</div>
+      <div class="kpi-sub"><a href="{{ url_for('patient_records') }}">View billing summary</a></div>
+    </div>
+    <div class="kpi-icon {{ 'kpi-red' if unpaid > 0 else 'kpi-teal' }}"><i data-lucide="receipt"></i></div>
+  </div>
+</div>
+
+<div class="grid-12">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i data-lucide="calendar-clock"></i>Upcoming Appointments</h3>
+      <a href="{{ url_for('patient_appts') }}" class="btn btn-outline btn-sm">View All</a>
+    </div>
+    <div class="card-body p-0">
+      {{ appt_table(upcoming, 'patient', empty_msg='You have no upcoming appointments scheduled.') }}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i data-lucide="history"></i>Recent Appointment Updates</h3>
+    </div>
+    <div class="card-body">
+      {% if recent_history %}
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          {% for h in recent_history %}
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--border);">
+            <div>
+              <div style="font-weight:600;color:var(--navy);font-size:13.5px;">{{ h.doctor }}</div>
+              <div style="font-size:12px;color:var(--text-muted);">{{ h.appt_date }} at {{ h.appt_time }} · {{ h.reason or 'Consultation' }}</div>
+              {% if h.note and h.note != '-' %}
+                <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">Note: {{ h.note }}</div>
+              {% endif %}
+            </div>
+            {{ badge(h.status) }}
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        {{ empty_state('calendar', 'No appointment history', 'Book your first consultation to see updates here.') }}
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

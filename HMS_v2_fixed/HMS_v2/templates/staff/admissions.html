@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import badge, empty_state %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Inpatient Admissions &amp; Discharge</h1>
+    <p>Admit patients with atomic room locking and generate itemized discharge bills.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('staff_rooms') }}" class="btn btn-outline"><i data-lucide="bed-double"></i>Rooms &amp; Beds View</a>
+  </div>
+</div>
+
+<div class="grid-2">
+  <!-- Admit Patient Card -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i data-lucide="log-in"></i>Admit Patient</h3>
+    </div>
+    <div class="card-body">
+      {% if not rooms %}
+      <div class="alert alert-danger" style="margin-bottom:14px;"><div><b>All rooms are occupied.</b> No patient can be admitted until a room is freed by a discharge.</div></div>
+      {% endif %}
+      {% if not pats %}
+      <div class="alert alert-warning" style="margin-bottom:14px;"><div>Every registered patient is already admitted.</div></div>
+      {% endif %}
+      <form method="post" action="{{ url_for('staff_admissions') }}" class="form-grid">
+        {{ csrf() }}
+        <input type="hidden" name="action" value="admit">
+        <div class="form-group">
+          <label class="form-label">Patient <span class="req">*</span></label>
+          <select name="patient_id" class="form-control" required>
+            {% for p in pats %}
+              <option value="{{ p.patient_id }}">{{ p.name }} (#{{ p.patient_id }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Room <span class="req">*</span></label>
+          <select name="room_id" class="form-control" required>
+            {% for r in rooms %}
+              <option value="{{ r.room_id }}" {{ 'selected' if r.room_id == sel_room }}>{{ r.room_no }} ({{ r.room_type }} · &#8377;{{ "%.0f"|format(r.daily_charge|float) }}/day) — available</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Attending Doctor <span class="req">*</span></label>
+          <select name="doctor_id" class="form-control" required>
+            {% for d in docs %}
+              <option value="{{ d.doctor_id }}">{{ d.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Admitting Diagnosis</label>
+          <input name="diagnosis" class="form-control" maxlength="200" placeholder="e.g. Cardiac observation">
+        </div>
+        <div class="form-group full" style="margin-top:4px;">
+          <button type="submit" class="btn btn-primary" {{ 'disabled' if (not rooms or not pats) }}><i data-lucide="bed"></i>Admit Patient</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Discharge & Bill Card -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i data-lucide="log-out"></i>Discharge &amp; Generate Bill</h3>
+    </div>
+    <div class="card-body">
+      {% if cur %}
+      <form method="post" action="{{ url_for('staff_admissions') }}" class="form-grid"
+            data-confirm="Confirm patient discharge and generate the final inpatient bill?"
+            data-confirm-title="Discharge Patient" data-confirm-btn="Discharge & Bill" data-confirm-class="btn-success">
+        {{ csrf() }}
+        <input type="hidden" name="action" value="discharge">
+        <div class="form-group full">
+          <label class="form-label">Active Admission <span class="req">*</span></label>
+          <select name="admission_id" class="form-control" required>
+            {% for a in cur %}
+              <option value="{{ a.admission_id }}">#{{ a.admission_id }} · {{ a.patient }} (Room {{ a.room_no }} · {{ [a.days_admitted, 1]|max }} day{{ '' if a.days_admitted <= 1 else 's' }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Doctor Consultation Fee (&#8377;)</label>
+          <input name="doctor_fee" type="number" min="0" step="0.01" class="form-control" value="2000" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Pharmacy / Medicine Charges (&#8377;)</label>
+          <input name="medicine" type="number" min="0" step="0.01" class="form-control" value="1000" required>
+        </div>
+        <div class="form-group full" style="margin-top:4px;">
+          <button type="submit" class="btn btn-success"><i data-lucide="receipt"></i>Discharge &amp; Generate Invoice</button>
+        </div>
+      </form>
+      {% else %}
+        {{ empty_state('check-circle-2', 'No active admissions', 'All patients have been discharged. Admit a patient on the left to manage stays.') }}
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Active Admissions Table -->
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header">
+    <h3 class="card-title"><i data-lucide="activity"></i>Current In-Patients</h3>
+    <span class="pill-tag">{{ cur|length }} active</span>
+  </div>
+  <div class="card-body p-0">
+    {% if curf %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Adm #</th>
+            <th>Patient</th>
+            <th>Room</th>
+            <th>Attending Doctor</th>
+            <th>Admit Date</th>
+            <th>Days Admitted</th>
+            <th>Diagnosis</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in curf %}
+          <tr>
+            <td><span class="pill-tag">#{{ a.admission_id }}</span></td>
+            <td><strong>{{ a.patient }}</strong></td>
+            <td><span class="badge badge-Occupied">{{ a.room_no }}</span></td>
+            <td>{{ a.doctor }}</td>
+            <td>{{ a.admit_date }}</td>
+            <td><strong>{{ a.days_admitted }}</strong> days</td>
+            <td>{{ a.diagnosis }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      {{ empty_state('bed-double', 'No active in-patients', 'Use the Admit Patient form above to assign a patient to an available room.') }}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
